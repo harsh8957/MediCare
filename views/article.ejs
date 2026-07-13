@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'Health Articles' }) %>
+  <style>
+    .article-page { padding: calc(68px + 48px) 0 80px; min-height: 100vh; }
+    .page-header { margin-bottom: 48px; }
+    .page-header-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(37,99,235,0.1); border:1px solid rgba(37,99,235,0.2); padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; color:#60a5fa; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:16px; }
+    .page-header-badge svg { width:12px; height:12px; }
+    .page-title { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing:-0.03em; margin-bottom: 12px; }
+    .page-subtitle { color: var(--text-2); font-size: 1.05rem; max-width: 520px; line-height: 1.7; }
+
+    /* Article grid */
+    .articles-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .article-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 28px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      display: flex; flex-direction: column;
+    }
+    .article-card:hover {
+      border-color: rgba(37,99,235,0.3);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.35);
+    }
+    .article-card.featured { grid-column: span 2; }
+    .article-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 800; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #60a5fa;
+      background: rgba(37,99,235,0.1);
+      border: 1px solid rgba(37,99,235,0.2);
+      border-radius: 6px; padding: 3px 8px;
+      width: fit-content; margin-bottom: 16px;
+    }
+    .article-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 12px; line-height: 1.35; color: var(--text-1); }
+    .article-card.featured .article-title { font-size: 1.4rem; }
+    .article-excerpt { font-size: 14px; color: var(--text-2); line-height: 1.7; flex: 1; }
+    .article-meta {
+      margin-top: 20px; padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+      font-size: 12px; color: var(--text-3);
+    }
+    .article-meta svg { width: 13px; height: 13px; }
+    .article-read-more {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 16px; font-size: 13px; font-weight: 700;
+      color: #60a5fa; transition: gap 0.2s ease;
+    }
+    .article-card:hover .article-read-more { gap: 10px; }
+    .article-read-more svg { width: 14px; height: 14px; }
+
+    @media (max-width: 900px) { .articles-grid { grid-template-columns: 1fr 1fr; } .article-card.featured { grid-column: span 1; } }
+    @media (max-width: 600px) { .articles-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<%- include('./partials/navbar', { activePage: 'article', role: null }) %>
+<%- include('./partials/toast') %>
+
+<div class="article-page">
+  <div class="container">
+    <div class="page-header">
+      <div class="page-header-badge">
+        <i data-lucide="newspaper"></i>
+        Health Knowledge
+      </div>
+      <h1 class="page-title">Health <span class="gradient-text">Articles</span></h1>
+      <p class="page-subtitle">Evidence-based health articles to help you make informed decisions about your wellness.</p>
+    </div>
+
+    <div class="articles-grid" id="articlesContainer" aria-label="Health articles"></div>
+  </div>
+</div>
+
+<%- include('./partials/chatbot') %>
+
+<script>
+const ARTICLES = [
+  { tag: 'Fitness', title: 'The Importance of Regular Exercise', excerpt: 'Exercise not only improves physical health but also boosts mood and cognitive function. Incorporating a mix of cardio, strength training, and flexibility exercises leads to a healthier life and longer lifespan.', read: '4 min read', featured: true },
+  { tag: 'Nutrition', title: 'Healthy Eating Habits for Life', excerpt: 'A balanced diet rich in fruits, vegetables, lean proteins, and whole grains is key to maintaining optimal health. Limiting processed foods reduces the risk of chronic diseases including diabetes and heart disease.', read: '5 min read' },
+  { tag: 'Mental Health', title: 'The Benefits of Mindfulness Meditation', excerpt: 'Mindfulness practices can reduce anxiety, improve focus, and enhance emotional regulation. Taking time to be present leads to greater clarity and inner peace.', read: '3 min read' },
+  { tag: 'Sleep', title: 'The Vital Role of Quality Sleep', excerpt: 'Quality sleep is essential for physical and mental health. Poor sleep leads to increased stress, impaired cognitive function, and a weakened immune system. Adults need 7-9 hours nightly.', read: '4 min read' },
+  { tag: 'Hydration', title: 'Staying Hydrated Throughout the Day', excerpt: 'Drinking enough water helps regulate body temperature, supports digestion, and flushes out toxins. The recommended intake is 8 glasses daily, more if you exercise or live in a hot climate.', read: '2 min read', featured: true },
+  { tag: 'Wellness', title: 'The Science of Lasting Happiness', excerpt: 'Happiness is a state of well-being cultivated through positive habits. Practicing gratitude, fostering social connections, and pursuing meaningful activities are key drivers of long-term wellbeing.', read: '3 min read' },
+];
+
+const container = document.getElementById('articlesContainer');
+ARTICLES.forEach((a, i) => {
+  container.insertAdjacentHTML('beforeend', `
+    <article class="article-card ${a.featured ? 'featured' : ''} animate-fadeUp" role="article" style="animation-delay:${i * 80}ms">
+      <div class="article-tag">${a.tag}</div>
+      <h2 class="article-title">${a.title}</h2>
+      <p class="article-excerpt">${a.excerpt}</p>
+      <div class="article-read-more">
+        Read more <i data-lucide="arrow-right"></i>
+      </div>
+      <div class="article-meta">
+        <i data-lucide="clock"></i>
+        <span>${a.read}</span>
+        <span>·</span>
+        <span>MediCare Health</span>
+      </div>
+    </article>
+  `);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>

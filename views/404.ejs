@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: '404 — Page Not Found' }) %>
+  <style>
+    .error-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 24px;
+      text-align: center;
+    }
+    .error-inner { max-width: 480px; }
+    .error-code {
+      font-size: clamp(6rem, 15vw, 10rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, rgba(37,99,235,0.3), rgba(79,70,229,0.15));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+      letter-spacing: -0.05em;
+      margin-bottom: 8px;
+    }
+    .error-icon-wrap {
+      width: 80px; height: 80px;
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.2);
+      border-radius: 20px;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 28px;
+    }
+    .error-icon-wrap svg { width: 36px; height: 36px; color: #ef4444; }
+    .error-title { font-size: 1.75rem; font-weight: 800; color: var(--text-1); margin-bottom: 12px; letter-spacing: -0.02em; }
+    .error-desc { font-size: 1rem; color: var(--text-2); line-height: 1.7; margin-bottom: 36px; }
+    .error-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    /* Animated circles */
+    .error-bg {
+      position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: -1;
+    }
+    .error-bg-circle {
+      position: absolute; border-radius: 50%;
+      background: radial-gradient(circle, rgba(37,99,235,0.06) 0%, transparent 70%);
+    }
+  </style>
+</head>
+<body>
+  <%- include('./partials/toast') %>
+
+  <div class="error-bg">
+    <div class="error-bg-circle" style="width:600px;height:600px;top:-200px;right:-100px;"></div>
+    <div class="error-bg-circle" style="width:400px;height:400px;bottom:-100px;left:-100px;background:radial-gradient(circle, rgba(79,70,229,0.05) 0%, transparent 70%);"></div>
+  </div>
+
+  <div class="error-page">
+    <div class="error-inner animate-fadeUp">
+      <div class="error-code">404</div>
+      <div class="error-icon-wrap">
+        <i data-lucide="map-pin-off"></i>
+      </div>
+      <h1 class="error-title">Page not found</h1>
+      <p class="error-desc">
+        The page you're looking for doesn't exist or has been moved.
+        Let's get you back on track.
+      </p>
+      <div class="error-actions">
+        <a href="/" class="btn btn-primary btn-lg">
+          <i data-lucide="home"></i>
+          Go Home
+        </a>
+        <a href="/findDoc" class="btn btn-secondary btn-lg">
+          <i data-lucide="stethoscope"></i>
+          Find a Doctor
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

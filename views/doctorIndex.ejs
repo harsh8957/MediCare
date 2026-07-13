@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'Doctor Home' }) %>
+  <style>
+    .home-page { padding: calc(80px + var(--space-10)) 0 var(--space-16); min-height: 100vh; }
+    .welcome-section { padding: var(--space-8); background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-xl); margin-bottom: var(--space-8); display: flex; align-items: center; gap: var(--space-6); position: relative; overflow: hidden; }
+    .welcome-section::after { content: ''; position: absolute; right: 0; top: 0; width: 400px; height: 100%; background: radial-gradient(circle at right, rgba(37,99,235,0.08) 0%, transparent 70%); pointer-events: none; }
+    .welcome-avatar { width: 64px; height: 64px; border-radius: 50%; background: var(--brand); display: flex; align-items: center; justify-content: center; font-size: 1.75rem; font-weight: 700; color: #fff; flex-shrink: 0; box-shadow: 0 4px 20px rgba(37,99,235,0.4); }
+    .welcome-text h2 { font-size: var(--font-size-2xl); font-weight: 800; color: var(--text-1); margin-bottom: var(--space-1); }
+    .welcome-text p { color: var(--text-2); font-size: var(--font-size-sm); }
+    .quick-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-4); margin-bottom: var(--space-8); }
+    .quick-card { background: var(--glass-bg); border: var(--glass-border); border-radius: var(--radius-xl); padding: var(--space-6); display: flex; align-items: center; gap: var(--space-4); cursor: pointer; transition: all var(--transition-base); text-decoration: none; color: inherit; }
+    .quick-card:hover { background: var(--bg-card-hover); border-color: rgba(0,153,255,0.2); transform: translateY(-2px); box-shadow: var(--shadow-glow-blue); }
+    .quick-icon { width: 52px; height: 52px; border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .quick-icon.blue { background: rgba(139,92,246,0.15); color: #a78bfa; }
+    .quick-icon.teal { background: rgba(37,99,235,0.15); color: #60a5fa; }
+    .quick-icon.green { background: rgba(34,197,94,0.15); color: #4ade80; }
+    .quick-icon.orange { background: rgba(234,179,8,0.15); color: #facc15; }
+    .quick-label { font-weight: 600; font-size: var(--font-size-base); }
+    .quick-sub { font-size: var(--font-size-xs); color: var(--text-muted); margin-top: 2px; }
+    .section-title-md { font-size: var(--font-size-xl); font-weight: 700; margin-bottom: var(--space-5); }
+    .articles-list { display: flex; flex-direction: column; gap: var(--space-3); }
+    .article-item { background: var(--glass-bg); border: var(--glass-border); border-radius: var(--radius-lg); padding: var(--space-5); display: flex; gap: var(--space-4); cursor: pointer; transition: all var(--transition-base); }
+    .article-item:hover { background: var(--bg-input); border-color: rgba(37,99,235,0.3); }
+    .article-tag-pill { flex-shrink: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-full); font-size: var(--font-size-xs); font-weight: 700; background: rgba(37,99,235,0.15); color: #60a5fa; align-self: flex-start; }
+    .article-item-title { font-weight: 600; font-size: var(--font-size-sm); margin-bottom: var(--space-1); }
+    .article-item-excerpt { font-size: var(--font-size-xs); color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    @media (max-width: 600px) { .quick-actions { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<%- include('./partials/navbar', { activePage: 'home', role: 'doctor' }) %>
+<%- include('./partials/toast') %>
+
+<div class="home-page">
+  <div class="container">
+    <div class="welcome-section" aria-label="Welcome message">
+      <div class="welcome-avatar" id="avatarInitial" aria-hidden="true">D</div>
+      <div class="welcome-text">
+        <h2>Welcome, <span id="userName">Doctor</span> 👨‍⚕️</h2>
+        <p>Ready to help patients today?</p>
+      </div>
+    </div>
+
+    <div class="quick-actions" role="navigation" aria-label="Quick actions">
+      <a href="/doctorPortal" class="quick-card">
+        <div class="quick-icon blue" aria-hidden="true">
+          <i data-lucide="calendar-check"></i>
+        </div>
+        <div>
+          <div class="quick-label">My Appointments</div>
+          <div class="quick-sub">View upcoming patients</div>
+        </div>
+      </a>
+
+      <a href="/video" class="quick-card">
+        <div class="quick-icon green" aria-hidden="true">
+          <i data-lucide="video"></i>
+        </div>
+        <div>
+          <div class="quick-label">Start Consultation</div>
+          <div class="quick-sub">Begin a video call</div>
+        </div>
+      </a>
+
+      <a href="/nearbyfinder" class="quick-card">
+        <div class="quick-icon teal" aria-hidden="true">
+          <i data-lucide="building-2"></i>
+        </div>
+        <div>
+          <div class="quick-label">Nearby Facilities</div>
+          <div class="quick-sub">Hospitals & clinics</div>
+        </div>
+      </a>
+
+      <a href="/article" class="quick-card">
+        <div class="quick-icon orange" aria-hidden="true">
+          <i data-lucide="newspaper"></i>
+        </div>
+        <div>
+          <div class="quick-label">Medical Articles</div>
+          <div class="quick-sub">Latest health research</div>
+        </div>
+      </a>
+    </div>
+
+    <h2 class="section-title-md">Medical Insights</h2>
+    <div class="articles-list" id="articlesList" aria-label="Medical articles"></div>
+  </div>
+</div>
+
+<%- include('./partials/chatbot') %>
+
+<script>
+const ARTICLES = [
+  { tag: 'Cardiology', title: 'Advances in Heart Disease Treatment', excerpt: 'New minimally invasive procedures are revolutionizing the treatment of coronary artery disease, reducing recovery times significantly.' },
+  { tag: 'Telemedicine', title: 'The Rise of Virtual Healthcare', excerpt: 'Telemedicine adoption has grown exponentially, providing rural communities access to specialist care through digital platforms.' },
+  { tag: 'Mental Health', title: 'Addressing Physician Burnout', excerpt: 'Healthcare organizations are implementing new programs to support physician wellness and prevent burnout in high-stress environments.' },
+  { tag: 'Oncology', title: 'Immunotherapy Breakthroughs', excerpt: 'Checkpoint inhibitors are showing unprecedented results in treating previously untreatable cancers with fewer side effects.' },
+  { tag: 'Neurology', title: 'Brain-Computer Interfaces', excerpt: 'BCI technology is showing promise for treating paralysis and neurological disorders, with recent trials showing remarkable patient improvement.' },
+];
+
+const token = sessionStorage.getItem('mediconnect_token');
+if (!token) window.location.href = '/doctorLogin';
+
+async function loadUserName() {
+  try {
+    const res = await fetch('/api/doctor/me', {
+      headers: { 'Authorization': `Bearer ${token}` },
+    });
+    const data = await res.json();
+    if (data.success) {
+      const name = data.data.user.name.split(' ').slice(-1)[0]; // Last name
+      document.getElementById('userName').textContent = 'Dr. ' + name;
+      document.getElementById('avatarInitial').textContent = data.data.user.name.charAt(0).toUpperCase();
+    }
+  } catch {}
+}
+
+loadUserName();
+
+const list = document.getElementById('articlesList');
+ARTICLES.forEach(a => {
+  list.insertAdjacentHTML('beforeend', `
+    <article class="article-item" role="article" onclick="window.location.href='/article'">
+      <span class="article-tag-pill">${a.tag}</span>
+      <div>
+        <div class="article-item-title">${a.title}</div>
+        <div class="article-item-excerpt">${a.excerpt}</div>
+      </div>
+    </article>
+  `);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>
