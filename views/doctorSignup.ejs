@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'Doctor Registration' }) %>
+  <style>
+    /* Auth form layout */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<%- include('./partials/toast') %>
+
+<main class="auth-page">
+  <div class="auth-visual" aria-hidden="true">
+    <img src="/images/doctorsignup-img.jpg" alt="" class="auth-visual-img">
+    <div class="auth-visual-overlay">
+      <h2 class="auth-visual-title" style="font-size:2.5rem;margin-bottom:12px;">Join our network<br>of doctors.</h2>
+      <p class="auth-visual-sub">Manage your practice and connect with patients digitally.</p>
+    </div>
+  </div>
+
+  <div class="auth-form-side">
+    <a href="/" class="auth-logo" style="text-decoration:none;">
+      <i data-lucide="cross" style="color:var(--brand);width:32px;height:32px;"></i>
+      <span class="auth-logo-text" style="font-size:1.125rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--text-1);">MediConnect</span>
+    </a>
+
+    <h1 class="auth-title">Create doctor account</h1>
+    <p class="auth-subtitle">Join our network of healthcare professionals</p>
+
+
+
+    <form id="signupForm" novalidate aria-label="Doctor registration form">
+      <div class="form-group">
+        <label class="form-label" for="name">Full Name (Dr.)</label>
+        <div class="input-group">
+          <i data-lucide="stethoscope" class="input-icon"></i>
+          <input type="text" id="name" name="name" class="form-input"
+            placeholder="Dr. Priya Kumar" autocomplete="name" required aria-required="true">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <div class="input-group">
+          <i data-lucide="mail" class="input-icon"></i>
+          <input type="email" id="email" name="email" class="form-input"
+            placeholder="doctor@clinic.com" autocomplete="email" required aria-required="true">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-group">
+          <i data-lucide="lock" class="input-icon"></i>
+          <input type="password" id="password" name="password" class="form-input"
+            placeholder="Min. 8 characters" autocomplete="new-password" required aria-required="true" minlength="8">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="specialization">Specialization</label>
+        <div class="input-group">
+          <i data-lucide="briefcase" class="input-icon"></i>
+          <input type="text" id="specialization" name="specialization" class="form-input"
+            placeholder="e.g. Cardiologist, Dermatologist" required aria-required="true">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="address">Clinic / Hospital Address</label>
+        <div class="input-group">
+          <i data-lucide="building-2" class="input-icon"></i>
+          <input type="text" id="address" name="address" class="form-input"
+            placeholder="123 Medical Street, City" required aria-required="true">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-doctor btn-lg btn-block" id="submitBtn">
+        <i data-lucide="user-plus"></i>
+        Create Doctor Account
+      </button>
+    </form>
+
+    <p class="auth-footer-link">Already registered? <a href="/doctorLogin">Sign in</a></p>
+    <p class="auth-footer-link" style="margin-top: var(--space-2);">
+      <a href="/patientSignup" style="color: var(--accent-primary);">Register as Patient instead</a>
+    </p>
+  </div>
+</main>
+
+<script>
+document.getElementById('signupForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const specialization = document.getElementById('specialization').value.trim();
+  const address = document.getElementById('address').value.trim();
+
+  if (!name || !email || !password || !specialization || !address) {
+    window.toast.error('Validation Error', 'Please fill in all fields.');
+    return;
+  }
+
+  if (password.length < 8) {
+    window.toast.error('Validation Error', 'Password must be at least 8 characters.');
+    return;
+  }
+
+  btn.classList.add('loading');
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/auth/doctor/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password, specialization, address }),
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      window.toast.success('Account created!', 'Please sign in to continue.');
+      setTimeout(() => { window.location.href = '/doctorLogin'; }, 1200);
+    } else {
+      window.toast.error('Registration Failed', data.message || 'Please try again.');
+    }
+  } catch {
+    window.toast.error('Network Error', 'Please check your connection.');
+  } finally {
+    btn.classList.remove('loading'); btn.disabled = false;
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>

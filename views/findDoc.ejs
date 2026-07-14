@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'Find a Doctor' }) %>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* ─── PAGE OVERRIDE: isolate from main.css ─── */
+    :root { color-scheme: dark; }
+    body {
+      background: #081321 !important;
+      background-attachment: unset !important;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+    }
+    /* Cancel the global select override from main.css for our custom filter selects */
+    .fd-filter-select,
+    .fd-sort-select {
+      background: transparent !important;
+      border: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+      color: #f8fafc !important;
+      font-family: 'Inter', sans-serif !important;
+      outline: none !important;
+    }
+
+    /* ─── LOADER ─── */
+    #fd-loader {
+      position: fixed; inset: 0; background: #081321;
+      z-index: 9999; display: flex; align-items: center; justify-content: center;
+    }
+    #fd-loader .spin {
+      width: 48px; height: 48px;
+      border: 4px solid #1e3a5f;
+      border-top-color: #2563eb;
+      border-radius: 50%;
+      animation: fd-spin 0.8s linear infinite;
+    }
+    @keyframes fd-spin { to { transform: rotate(360deg); } }
+
+    /* ─── CONTAINER ─── */
+    .fd-wrap {
+      max-width: 1500px;
+      margin: 0 auto;
+      padding: 100px 24px 64px;
+    }
+
+    /* ─── HEADER ─── */
+    .fd-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .fd-header-left { display: flex; align-items: center; gap: 14px; }
+    .fd-shield-box {
+      width: 48px; height: 48px;
+      background: rgba(37,99,235,0.15);
+      border: 1px solid rgba(37,99,235,0.3);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .fd-shield-box svg { width: 24px; height: 24px; color: #2563EB; }
+    .fd-title { font-size: 28px; font-weight: 800; color: #f8fafc; margin: 0; }
+    .fd-subtitle { font-size: 15px; color: #94a3b8; margin: 4px 0 0; }
+    .fd-header-right { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .fd-count-text { font-size: 15px; color: #94a3b8; }
+    .fd-count-text span { color: #fff; font-weight: 700; }
+    .fd-sort-wrap {
+      display: flex; align-items: center; gap: 8px;
+      background: #111827; border: 1px solid #1e293b;
+      border-radius: 10px; padding: 8px 14px;
+    }
+    .fd-sort-label { font-size: 14px; color: #94a3b8; white-space: nowrap; }
+    .fd-sort-select {
+      background: transparent; border: none; outline: none;
+      color: #f8fafc; font-size: 14px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+      padding-right: 4px;
+    }
+    .fd-sort-select option { background: #111827; color: #f8fafc; }
+
+    /* ─── SEARCH ─── */
+    .fd-search-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .fd-search-box {
+      flex: 1; min-width: 280px;
+      display: flex; align-items: center; gap: 12px;
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+      height: 56px;
+      padding: 0 20px;
+      transition: border-color 0.2s;
+    }
+    .fd-search-box:focus-within { border-color: #2563eb; }
+    .fd-search-box svg { width: 22px; height: 22px; color: #94a3b8; flex-shrink: 0; }
+    .fd-search-input {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: #f8fafc; font-size: 16px; font-family: inherit;
+      placeholder-color: #4b5563;
+    }
+    .fd-search-input::placeholder { color: #4b5563; }
+
+    /* ─── FILTER TOOLBAR ─── */
+    .fd-filter-panel {
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 32px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    }
+    .fd-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 1100px) { .fd-filter-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 768px) { .fd-filter-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .fd-filter-grid { grid-template-columns: 1fr; } }
+
+    .fd-filter-card {
+      background: #0d1929;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 12px 14px 14px;
+      cursor: pointer;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+    .fd-filter-card:hover { border-color: #2563eb; box-shadow: 0 0 0 1px rgba(37,99,235,0.15); }
+    .fd-filter-label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 700; color: #64748b;
+      text-transform: uppercase; letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+    .fd-filter-label svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .fd-filter-select {
+      width: 100%; background: transparent; border: none; outline: none;
+      color: #f8fafc !important; font-size: 14px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+      appearance: none; -webkit-appearance: none; -moz-appearance: none;
+      padding-right: 22px;
+      color-scheme: dark;
+    }
+    .fd-filter-select option {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+      font-size: 14px;
+      padding: 8px;
+    }
+    .fd-filter-chevron {
+      position: absolute; right: 10px; bottom: 50%; transform: translateY(50%);
+      width: 15px; height: 15px; color: #475569;
+      pointer-events: none;
+    }
+
+    /* Fee slider special */
+    .fd-fee-val {
+      font-size: 14px; font-weight: 700; color: #f8fafc; margin-bottom: 6px;
+    }
+    .fd-slider {
+      width: 100%; height: 4px;
+      background: #1e3a5f; border-radius: 4px;
+      outline: none; cursor: pointer;
+      accent-color: #2563eb;
+      margin-top: 4px;
+    }
+    .fd-slider-labels { display: flex; justify-content: space-between; font-size: 11px; color: #64748b; margin-top: 4px; }
+
+    /* Filter Actions */
+    .fd-filter-actions {
+      display: flex; align-items: center; justify-content: flex-end;
+      gap: 12px;
+      border-top: 1px solid #1e293b;
+      padding-top: 20px;
+    }
+    .fd-btn-reset {
+      background: transparent; border: 1px solid #334155;
+      color: #94a3b8; padding: 10px 24px; border-radius: 12px;
+      font-size: 14px; font-weight: 600; cursor: pointer;
+      font-family: inherit; transition: all 0.2s;
+    }
+    .fd-btn-reset:hover { background: #1e293b; color: #f8fafc; border-color: #4b5563; }
+    .fd-btn-apply {
+      background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      border: none; color: #fff;
+      padding: 10px 32px; border-radius: 12px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+      font-family: inherit;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 4px 20px rgba(37,99,235,0.4);
+      transition: all 0.2s;
+    }
+    .fd-btn-apply:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(37,99,235,0.5); }
+    .fd-btn-apply svg { width: 16px; height: 16px; }
+
+    /* ─── RESULTS HEADER ─── */
+    .fd-results-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
+    }
+    .fd-results-title { font-size: 18px; font-weight: 700; color: #f8fafc; }
+    .fd-results-title span { color: #2563eb; }
+
+    /* ─── CARDS GRID: 3 COLUMN ─── */
+    .fd-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    @media (max-width: 1200px) { .fd-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 700px) { .fd-grid { grid-template-columns: 1fr; } }
+
+    /* ─── DOCTOR CARD ─── */
+    .fd-card {
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 20px;
+      padding: 24px;
+      display: flex; flex-direction: column;
+      gap: 16px;
+      position: relative;
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s;
+      animation: fd-fadeUp 0.5s ease forwards;
+      opacity: 0;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      cursor: pointer;
+    }
+    .fd-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5), 0 0 0 1px rgba(37,99,235,0.2);
+      border-color: #2a3a5c;
+    }
+    @keyframes fd-fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Heart */
+    .fd-heart {
+      position: absolute; top: 18px; right: 18px;
+      background: transparent; border: none;
+      color: #4b5563; cursor: pointer;
+      transition: color 0.2s; padding: 4px;
+    }
+    .fd-heart:hover { color: #ef4444; }
+    .fd-heart svg { width: 22px; height: 22px; }
+    .fd-heart.active { color: #ef4444; }
+    .fd-heart.active svg { fill: #ef4444; }
+
+    /* Card top: photo + basic info */
+    .fd-card-top { display: flex; gap: 16px; align-items: flex-start; }
+    .fd-photo-wrap { position: relative; flex-shrink: 0; }
+    .fd-photo {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid #1e293b;
+      background: #1e293b;
+      display: block;
+    }
+    .fd-online-dot {
+      position: absolute; bottom: 4px; right: 4px;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      border: 2px solid #111827;
+    }
+    .fd-dot-green { background: #22c55e; }
+    .fd-dot-gray { background: #4b5563; }
+
+    .fd-card-info { flex: 1; min-width: 0; padding-right: 36px; }
+    .fd-name-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
+    .fd-name {
+      font-size: 20px; font-weight: 800; color: #f8fafc;
+      margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .fd-verified { display: flex; align-items: center; gap: 3px; }
+    .fd-verified svg { width: 18px; height: 18px; color: #2563eb; }
+    .fd-rating-row {
+      display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+    }
+    .fd-star svg { width: 16px; height: 16px; color: #facc15; fill: #facc15; }
+    .fd-rating-val { font-size: 15px; font-weight: 700; color: #facc15; }
+    .fd-reviews { font-size: 13px; color: #64748b; }
+    .fd-spec { font-size: 16px; font-weight: 700; color: #2563eb; margin: 2px 0; }
+    .fd-qual { font-size: 13px; color: #64748b; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Detail rows */
+    .fd-details { display: flex; flex-direction: column; gap: 6px; }
+    .fd-detail-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #94a3b8; }
+    .fd-detail-row svg { width: 14px; height: 14px; color: #64748b; flex-shrink: 0; }
+    .fd-detail-row span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Badges */
+    .fd-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .fd-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 6px;
+      font-size: 12px; font-weight: 600; border: 1px solid transparent;
+    }
+    .fd-badge svg { width: 12px; height: 12px; }
+    .fd-badge-green  { background: rgba(34,197,94,0.12);  color: #22c55e; border-color: rgba(34,197,94,0.25); }
+    .fd-badge-blue   { background: rgba(37,99,235,0.12);  color: #60a5fa; border-color: rgba(37,99,235,0.25); }
+    .fd-badge-yellow { background: rgba(250,204,21,0.12); color: #facc15; border-color: rgba(250,204,21,0.25); }
+    .fd-badge-purple { background: rgba(139,92,246,0.12); color: #a78bfa; border-color: rgba(139,92,246,0.25); }
+
+    /* Divider */
+    .fd-divider { border: none; border-top: 1px solid #1e293b; margin: 0; }
+
+    /* Stats block */
+    .fd-stats {
+      background: #0d1929;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .fd-stat-label { font-size: 11px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+    .fd-stat-val { font-size: 16px; font-weight: 800; color: #f8fafc; }
+    .fd-stat-val.green { color: #22c55e; }
+    .fd-stat-avail { grid-column: 1 / -1; }
+    .fd-avail-row { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+    .fd-avail-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .fd-slot-text { font-size: 12px; color: #64748b; margin-top: 3px; }
+
+    /* Card actions */
+    .fd-actions { display: flex; gap: 10px; margin-top: auto; }
+    .fd-btn-profile {
+      flex: 1; background: transparent; border: 2px solid #1e293b;
+      color: #94a3b8; padding: 12px 8px; border-radius: 12px;
+      font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+      transition: all 0.2s;
+    }
+    .fd-btn-profile:hover { border-color: #334155; color: #f8fafc; background: #1e293b; }
+    .fd-btn-book {
+      flex: 1.5; background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+      border: none; color: #fff; padding: 12px 8px; border-radius: 12px;
+      font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      box-shadow: 0 4px 16px rgba(37,99,235,0.35);
+      transition: all 0.2s;
+    }
+    .fd-btn-book:hover { box-shadow: 0 6px 24px rgba(37,99,235,0.5); transform: translateY(-1px); }
+    .fd-btn-book svg { width: 16px; height: 16px; }
+
+    /* Empty state */
+    .fd-empty {
+      display: none;
+      text-align: center;
+      padding: 80px 20px;
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 20px;
+      margin-top: 16px;
+    }
+    .fd-empty svg { width: 48px; height: 48px; color: #334155; margin: 0 auto 16px; }
+    .fd-empty h3 { font-size: 22px; color: #f8fafc; margin-bottom: 8px; }
+    .fd-empty p { color: #64748b; font-size: 15px; }
+  </style>
+</head>
+<body>
+  <%- include('./partials/navbar', { activePage: 'findDoc', role: 'patient' }) %>
+  <%- include('./partials/toast') %>
+
+  <!-- LOADER -->
+  <div id="fd-loader">
+    <div class="spin"></div>
+  </div>
+
+  <div class="fd-wrap">
+
+    <!-- ── HEADER ── -->
+    <div class="fd-header">
+      <div class="fd-header-left">
+        <div class="fd-shield-box">
+          <i data-lucide="shield-check"></i>
+        </div>
+        <div>
+          <h1 class="fd-title">Find the Best Doctors</h1>
+          <p class="fd-subtitle">Search, filter and book appointments with verified doctors.</p>
+        </div>
+      </div>
+      <div class="fd-header-right">
+        <div class="fd-count-text">Showing <span id="fd-count">0</span> doctors</div>
+        <div class="fd-sort-wrap">
+          <span class="fd-sort-label">Sort By:</span>
+          <select id="fd-sort" class="fd-sort-select">
+            <option value="relevance">Relevance</option>
+            <option value="rating_desc">Highest Rating</option>
+            <option value="exp_desc">Most Experience</option>
+            <option value="fee_asc">Lowest Fee</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SEARCH ── -->
+    <div class="fd-search-row">
+      <div class="fd-search-box">
+        <i data-lucide="search"></i>
+        <input type="text" id="fd-search" class="fd-search-input" placeholder="Search doctor, hospital or symptoms...">
+      </div>
+    </div>
+
+    <!-- ── FILTER TOOLBAR ── -->
+    <div class="fd-filter-panel">
+      <div class="fd-filter-grid">
+
+        <!-- City -->
+        <div class="fd-filter-card">
+          <div class="fd-filter-label"><i data-lucide="map-pin"></i> City</div>
+          <select id="fd-city" class="fd-filter-select">
+            <option value="">All Cities</option>
+          </select>
+          <i data-lucide="chevron-down" class="fd-filter-chevron"></i>
+        </div>
+
+        <!-- Specialization -->
+        <div class="fd-filter-card">
+          <div class="fd-filter-label"><i data-lucide="stethoscope"></i> Specialization</div>
+          <select id="fd-spec" class="fd-filter-select">
+            <option value="">All Specializations</option>
+          </select>
+          <i data-lucide="chevron-down" class="fd-filter-chevron"></i>
+        </div>
+
+        <!-- Consultation Fee -->
+        <div class="fd-filter-card">
+          <div class="fd-filter-label"><i data-lucide="indian-rupee"></i> Consultation Fee</div>
+          <div class="fd-fee-val">₹500 – <span id="fd-fee-val">₹2500</span></div>
+          <input type="range" id="fd-fee" class="fd-slider" min="500" max="2500" step="100" value="2500">
+          <div class="fd-slider-labels"><span>₹500</span><span>₹2500+</span></div>
+        </div>
+
+        <!-- Rating -->
+        <div class="fd-filter-card">
+          <div class="fd-filter-label"><i data-lucide="star"></i> Min Rating</div>
+          <select id="fd-rating" class="fd-filter-select">
+            <option value="0">Any Rating</option>
+            <option value="4.0">4.0+ Stars</option>
+            <option value="4.5">4.5+ Stars</option>
+            <option value="4.8">4.8+ Stars</option>
+          </select>
+          <i data-lucide="chevron-down" class="fd-filter-chevron"></i>
+        </div>
+
+        <!-- Experience -->
+        <div class="fd-filter-card">
+          <div class="fd-filter-label"><i data-lucide="briefcase"></i> Experience</div>
+          <select id="fd-exp" class="fd-filter-select">
+            <option value="0">All Experience</option>
+            <option value="5">5+ Years</option>
+            <option value="10">10+ Years</option>
+            <option value="15">15+ Years</option>
+          </select>
+          <i data-lucide="chevron-down" class="fd-filter-chevron"></i>
+        </div>
+
+        <!-- Availability -->
+        <div class="fd-filter-card">
+          <div class="fd-filter-label"><i data-lucide="calendar"></i> Availability</div>
+          <select id="fd-avail" class="fd-filter-select">
+            <option value="">All Availability</option>
+            <option value="today">Available Today</option>
+            <option value="tomorrow">Available Tomorrow</option>
+          </select>
+          <i data-lucide="chevron-down" class="fd-filter-chevron"></i>
+        </div>
+
+        <!-- Consultation Type -->
+        <div class="fd-filter-card">
+          <div class="fd-filter-label"><i data-lucide="monitor"></i> Consult Type</div>
+          <select id="fd-type" class="fd-filter-select">
+            <option value="">All Types</option>
+            <option value="online">Online</option>
+            <option value="clinic">In-Clinic</option>
+          </select>
+          <i data-lucide="chevron-down" class="fd-filter-chevron"></i>
+        </div>
+
+        <!-- Hospital -->
+        <div class="fd-filter-card">
+          <div class="fd-filter-label"><i data-lucide="building-2"></i> Hospital</div>
+          <select id="fd-hospital" class="fd-filter-select">
+            <option value="">All Hospitals</option>
+          </select>
+          <i data-lucide="chevron-down" class="fd-filter-chevron"></i>
+        </div>
+
+        <!-- Language -->
+        <div class="fd-filter-card">
+          <div class="fd-filter-label"><i data-lucide="globe"></i> Language</div>
+          <select id="fd-lang" class="fd-filter-select">
+            <option value="">All Languages</option>
+            <option value="Hindi">Hindi</option>
+            <option value="English">English</option>
+            <option value="Tamil">Tamil</option>
+            <option value="Telugu">Telugu</option>
+            <option value="Bengali">Bengali</option>
+          </select>
+          <i data-lucide="chevron-down" class="fd-filter-chevron"></i>
+        </div>
+
+        <!-- Gender -->
+        <div class="fd-filter-card">
+          <div class="fd-filter-label"><i data-lucide="user"></i> Gender</div>
+          <select id="fd-gender" class="fd-filter-select">
+            <option value="">All</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+          <i data-lucide="chevron-down" class="fd-filter-chevron"></i>
+        </div>
+
+      </div><!-- /.fd-filter-grid -->
+
+      <div class="fd-filter-actions">
+        <button class="fd-btn-reset" onclick="fdReset()">
+          Reset Filters
+        </button>
+        <button class="fd-btn-apply" onclick="fdApply()">
+          <i data-lucide="filter"></i> Apply Filters
+        </button>
+      </div>
+    </div><!-- /.fd-filter-panel -->
+
+    <!-- ── RESULTS ── -->
+    <div class="fd-results-header">
+      <div class="fd-results-title">
+        <span id="fd-count2">0</span> Doctors Found
+      </div>
+    </div>
+
+    <div id="fd-grid" class="fd-grid"></div>
+
+    <div id="fd-empty" class="fd-empty">
+      <i data-lucide="search-x"></i>
+      <h3>No doctors found</h3>
+      <p>Try adjusting your filters or search terms.</p>
+    </div>
+
+  </div><!-- /.fd-wrap -->
+
+  <script>
+    let allDocs = [], filtered = [];
+    const st = {
+      search: '', city: '', spec: '', maxFee: 2500,
+      rating: 0, exp: 0, avail: '', type: '', hospital: '', lang: '', gender: '',
+      sort: 'relevance'
+    };
+
+    async function fdInit() {
+      try {
+        const r = await fetch('/api/doctors/hardcoded');
+        const d = await r.json();
+        allDocs = d.data;
+        filtered = [...allDocs];
+        fdPopulate();
+        fdFilter();
+        document.getElementById('fd-loader').style.display = 'none';
+        fdListeners();
+      } catch(e) {
+        console.error(e);
+        if(window.toast) window.toast.error('Error', 'Failed to load doctors.');
+      }
+    }
+
+    function fdPopulate() {
+      const cities = [...new Set(allDocs.map(d => d.city))].sort();
+      const cf = document.getElementById('fd-city');
+      cities.forEach(c => cf.innerHTML += `<option value="${c}">${c}</option>`);
+
+      const specs = [...new Set(allDocs.map(d => d.specialization))].sort();
+      const sf = document.getElementById('fd-spec');
+      specs.forEach(s => sf.innerHTML += `<option value="${s}">${s}</option>`);
+
+      const hosps = [...new Set(allDocs.map(d => d.hospital))].sort();
+      const hf = document.getElementById('fd-hospital');
+      hosps.forEach(h => hf.innerHTML += `<option value="${h}">${h}</option>`);
+    }
+
+    function fdListeners() {
+      // Search: filter instantly
+      document.getElementById('fd-search').addEventListener('input', e => {
+        st.search = e.target.value.toLowerCase().trim();
+        fdFilter();
+      });
+      // Sort: apply instantly
+      document.getElementById('fd-sort').addEventListener('change', e => {
+        st.sort = e.target.value;
+        fdSort();
+      });
+      // Fee slider: update label live
+      document.getElementById('fd-fee').addEventListener('input', e => {
+        st.maxFee = +e.target.value;
+        document.getElementById('fd-fee-val').textContent = `₹${st.maxFee}`;
+      });
+      // Other filters update st on change so Apply button has latest values
+      document.getElementById('fd-city').addEventListener('change', e => st.city = e.target.value);
+      document.getElementById('fd-spec').addEventListener('change', e => st.spec = e.target.value);
+      document.getElementById('fd-rating').addEventListener('change', e => st.rating = +e.target.value);
+      document.getElementById('fd-exp').addEventListener('change', e => st.exp = +e.target.value);
+      document.getElementById('fd-avail').addEventListener('change', e => st.avail = e.target.value);
+      document.getElementById('fd-type').addEventListener('change', e => st.type = e.target.value);
+      document.getElementById('fd-hospital').addEventListener('change', e => st.hospital = e.target.value);
+      document.getElementById('fd-lang').addEventListener('change', e => st.lang = e.target.value);
+      document.getElementById('fd-gender').addEventListener('change', e => st.gender = e.target.value);
+    }
+
+    function fdApply() {
+      // Read ALL dropdown values fresh from DOM at click time
+      st.city     = document.getElementById('fd-city').value;
+      st.spec     = document.getElementById('fd-spec').value;
+      st.maxFee   = +document.getElementById('fd-fee').value;
+      st.rating   = +document.getElementById('fd-rating').value;
+      st.exp      = +document.getElementById('fd-exp').value;
+      st.avail    = document.getElementById('fd-avail').value;
+      st.type     = document.getElementById('fd-type').value;
+      st.hospital = document.getElementById('fd-hospital').value;
+      st.lang     = document.getElementById('fd-lang').value;
+      st.gender   = document.getElementById('fd-gender').value;
+      st.search   = document.getElementById('fd-search').value.toLowerCase().trim();
+      fdFilter();
+      // Scroll to results
+      document.getElementById('fd-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function fdFilter() {
+      filtered = allDocs.filter(d => {
+        // Search text
+        if (st.search) {
+          const nameMatch = d.name && d.name.toLowerCase().includes(st.search);
+          const specMatch = d.specialization && d.specialization.toLowerCase().includes(st.search);
+          const hospMatch = d.hospital && d.hospital.toLowerCase().includes(st.search);
+          if (!nameMatch && !specMatch && !hospMatch) return false;
+        }
+
+        // Exact matches
+        if (st.city && d.city !== st.city) return false;
+        if (st.spec && d.specialization !== st.spec) return false;
+        if (st.hospital && d.hospital !== st.hospital) return false;
+        if (st.gender && d.gender !== st.gender) return false;
+
+        // Numeric limits
+        if (st.maxFee > 0 && (typeof d.consultationFee !== 'number' || d.consultationFee > st.maxFee)) return false;
+        if (st.rating > 0 && (typeof d.rating !== 'number' || d.rating < st.rating)) return false;
+        if (st.exp > 0 && (typeof d.experience !== 'number' || d.experience < st.exp)) return false;
+
+        // Booleans
+        if (st.avail === 'today' && !d.isAvailableToday) return false;
+        if (st.avail === 'tomorrow' && d.isAvailableToday) return false;
+        if (st.type === 'online' && !d.onlineConsultation) return false;
+        if (st.type === 'clinic' && d.onlineConsultation && !d.offlineConsultation) return false;
+
+        // Arrays
+        if (st.lang && (!d.languages || !d.languages.includes(st.lang))) return false;
+
+        return true;
+      });
+      fdSort();
+    }
+
+    function fdSort() {
+      switch(st.sort) {
+        case 'rating_desc': filtered.sort((a,b) => b.rating - a.rating); break;
+        case 'exp_desc':    filtered.sort((a,b) => b.experience - a.experience); break;
+        case 'fee_asc':     filtered.sort((a,b) => a.consultationFee - b.consultationFee); break;
+      }
+      fdRender();
+    }
+
+    function fdReset() {
+      // Reset state object
+      st.search = ''; st.city = ''; st.spec = ''; st.maxFee = 2500;
+      st.rating = 0;  st.exp = 0;   st.avail = ''; st.type = '';
+      st.hospital = ''; st.lang = ''; st.gender = ''; st.sort = 'relevance';
+
+      // Reset all DOM inputs
+      document.getElementById('fd-search').value   = '';
+      document.getElementById('fd-city').value     = '';
+      document.getElementById('fd-spec').value     = '';
+      document.getElementById('fd-fee').value      = 2500;
+      document.getElementById('fd-fee-val').textContent = '₹2500';
+      document.getElementById('fd-rating').value   = '0';
+      document.getElementById('fd-exp').value      = '0';
+      document.getElementById('fd-avail').value    = '';
+      document.getElementById('fd-type').value     = '';
+      document.getElementById('fd-hospital').value = '';
+      document.getElementById('fd-lang').value     = '';
+      document.getElementById('fd-gender').value   = '';
+      document.getElementById('fd-sort').value     = 'relevance';
+
+      fdFilter();
+    }
+
+    function toggleHeart(btn) {
+      btn.classList.toggle('active');
+    }
+
+    function fdRender() {
+      const grid = document.getElementById('fd-grid');
+      const empty = document.getElementById('fd-empty');
+      const n = filtered.length;
+
+      document.getElementById('fd-count').textContent = n;
+      document.getElementById('fd-count2').textContent = n;
+
+      if(n === 0) {
+        grid.style.display = 'none';
+        empty.style.display = 'block';
+        return;
+      }
+
+      empty.style.display = 'none';
+      grid.style.display = 'grid';
+
+      grid.innerHTML = filtered.map((d, i) => {
+        const isTop = d.rating >= 4.8;
+        const isPopular = d.totalReviews > 1500;
+        const isHighlyRec = d.rating >= 4.5;
+        const slots = d.isAvailableToday ? '5:30 PM, 6:00 PM, 7:30 PM' : '10:00 AM, 11:15 AM, 1:00 PM';
+        const delay = Math.min(i * 50, 500);
+
+        return `
+        <div class="fd-card" style="animation-delay:${delay}ms" onclick="window.location.href='/doctor-profile?id=${d.id}'">
+
+          <button class="fd-heart" onclick="event.stopPropagation(); toggleHeart(this)">
+            <i data-lucide="heart"></i>
+          </button>
+
+          <!-- Photo + Core Info -->
+          <div class="fd-card-top">
+            <div class="fd-photo-wrap">
+              <img src="${d.profilePhoto || '/images/default-doctor.png'}" alt="${d.name}" class="fd-photo" onerror="this.src='/images/default-doctor.png'">
+              <div class="fd-online-dot ${d.isAvailableToday ? 'fd-dot-green' : 'fd-dot-gray'}"></div>
+            </div>
+            <div class="fd-card-info">
+              <div class="fd-name-row">
+                <h3 class="fd-name">${d.name}</h3>
+                <span class="fd-verified"><i data-lucide="badge-check"></i></span>
+              </div>
+              <div class="fd-rating-row">
+                <span class="fd-star"><i data-lucide="star"></i></span>
+                <span class="fd-rating-val">${d.rating}</span>
+                <span class="fd-reviews">(${(d.totalReviews||0).toLocaleString()} reviews)</span>
+              </div>
+              <p class="fd-spec">${d.specialization}</p>
+              <p class="fd-qual">${d.qualification || ''}</p>
+            </div>
+          </div>
+
+          <hr class="fd-divider">
+
+          <!-- Details -->
+          <div class="fd-details">
+            <div class="fd-detail-row"><i data-lucide="briefcase"></i><span>${d.experience} Years Experience</span></div>
+            <div class="fd-detail-row"><i data-lucide="building-2"></i><span>${d.hospital}</span></div>
+            <div class="fd-detail-row"><i data-lucide="map-pin"></i><span>${d.city}, ${d.state}</span></div>
+          </div>
+
+          <!-- Badges -->
+          <div class="fd-badges">
+            ${d.isAvailableToday ? '<span class="fd-badge fd-badge-green"><i data-lucide="calendar-check"></i> Available Today</span>' : ''}
+            ${d.onlineConsultation ? '<span class="fd-badge fd-badge-green"><i data-lucide="video"></i> Online</span>' : ''}
+            ${(d.languages||[]).slice(0,2).map(l => `<span class="fd-badge fd-badge-blue"><i data-lucide="languages"></i>${l}</span>`).join('')}
+            ${isTop ? '<span class="fd-badge fd-badge-yellow"><i data-lucide="trophy"></i> Top Rated</span>' : ''}
+            ${isPopular ? '<span class="fd-badge fd-badge-purple"><i data-lucide="flame"></i> Popular</span>' : ''}
+          </div>
+
+          <hr class="fd-divider">
+
+          <!-- Stats -->
+          <div class="fd-stats">
+            <div>
+              <div class="fd-stat-label">Consultation Fee</div>
+              <div class="fd-stat-val green">₹${d.consultationFee}</div>
+            </div>
+            <div>
+              <div class="fd-stat-label">Patients Treated</div>
+              <div class="fd-stat-val">${(d.patientsTreated||0).toLocaleString()}+</div>
+            </div>
+            <div class="fd-stat-avail">
+              <div class="fd-avail-row" style="color:${d.isAvailableToday ? '#22c55e' : '#94a3b8'}">
+                <div class="fd-avail-dot" style="background:${d.isAvailableToday ? '#22c55e' : '#94a3b8'}"></div>
+                ${d.isAvailableToday ? 'Available Today' : 'Available Tomorrow'}
+              </div>
+              <div class="fd-slot-text">Next Slot: ${slots.split(',')[0].trim()}</div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="fd-actions">
+            <button class="fd-btn-profile" onclick="event.stopPropagation(); window.location.href='/doctor-profile?id=${d.id}'">View Profile</button>
+            <button class="fd-btn-book" onclick="event.stopPropagation(); window.location.href='/doctor-profile?id=${d.id}'">
+              Book Appointment <i data-lucide="arrow-right"></i>
+            </button>
+          </div>
+
+        </div>`;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      fdInit();
+    });
+  </script>
+</body>
+</html>
