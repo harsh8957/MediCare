@@ -1,0 +1,122 @@
+<%# Chatbot widget partial — include on pages that need it -%>
+<button class="chatbot-toggler" id="chatbotToggler" aria-label="Toggle AI health assistant" aria-expanded="false">
+  <i data-lucide="message-square-plus" class="icon-open"></i>
+  <i data-lucide="x" class="icon-close"></i>
+</button>
+
+<div class="chatbot" id="chatbot" role="dialog" aria-label="MediCare AI Assistant" aria-hidden="true">
+  <div class="chatbot-header">
+    <div class="chatbot-header-avatar" aria-hidden="true">🤖</div>
+    <div class="chatbot-header-info">
+      <h3>Dr. Bot</h3>
+      <p>AI Health Assistant</p>
+    </div>
+    <button class="chatbot-close" id="chatbotClose" aria-label="Close chat">
+      <i data-lucide="x"></i>
+    </button>
+  </div>
+
+  <ul class="chatbox" id="chatbox" aria-live="polite" aria-label="Chat messages">
+    <li class="chat incoming">
+      <span class="bot-icon" aria-hidden="true">🤖</span>
+      <p>Hi there 👋<br>I'm Dr. Bot! Ask me about symptoms, medications, or general health tips. Always consult a real doctor for medical decisions.</p>
+    </li>
+  </ul>
+
+  <div class="chatbot-input">
+    <textarea
+      id="chatInput"
+      placeholder="Ask about health topics..."
+      aria-label="Chat message input"
+      rows="1"
+      spellcheck="false"
+    ></textarea>
+    <button id="chatSendBtn" aria-label="Send message">
+      <i data-lucide="send"></i>
+    </button>
+  </div>
+</div>
+
+<script>
+(function() {
+  const toggler = document.getElementById('chatbotToggler');
+  const chatbot = document.getElementById('chatbot');
+  const closeBtn = document.getElementById('chatbotClose');
+  const chatbox = document.getElementById('chatbox');
+  const input = document.getElementById('chatInput');
+  const sendBtn = document.getElementById('chatSendBtn');
+
+  function toggleChat() {
+    const isOpen = document.body.classList.toggle('show-chatbot');
+    toggler.setAttribute('aria-expanded', String(isOpen));
+    chatbot.setAttribute('aria-hidden', String(!isOpen));
+    if (isOpen) input.focus();
+  }
+
+  toggler.addEventListener('click', toggleChat);
+  closeBtn.addEventListener('click', () => {
+    document.body.classList.remove('show-chatbot');
+    toggler.setAttribute('aria-expanded', 'false');
+    chatbot.setAttribute('aria-hidden', 'true');
+  });
+
+  function createBubble(message, type) {
+    const li = document.createElement('li');
+    li.className = `chat ${type}`;
+    if (type === 'incoming') {
+      li.innerHTML = `<span class="bot-icon" aria-hidden="true">🤖</span><p>${message}</p>`;
+    } else {
+      li.innerHTML = `<p>${message}</p>`;
+    }
+    return li;
+  }
+
+  async function sendMessage() {
+    const text = input.value.trim();
+    if (!text) return;
+
+    // Display user message
+    chatbox.appendChild(createBubble(text, 'outgoing'));
+    input.value = '';
+    input.style.height = 'auto';
+    chatbox.scrollTop = chatbox.scrollHeight;
+    sendBtn.disabled = true;
+
+    // Display thinking indicator
+    const thinkingLi = createBubble('Thinking...', 'incoming');
+    chatbox.appendChild(thinkingLi);
+    chatbox.scrollTop = chatbox.scrollHeight;
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text }),
+      });
+      const data = await res.json();
+      const reply = data.data?.reply || 'Sorry, I could not get a response. Please try again.';
+      thinkingLi.querySelector('p').textContent = reply;
+    } catch (err) {
+      thinkingLi.querySelector('p').className = 'error';
+      thinkingLi.querySelector('p').textContent = 'Network error. Please check your connection.';
+    } finally {
+      sendBtn.disabled = false;
+      chatbox.scrollTop = chatbox.scrollHeight;
+    }
+  }
+
+  sendBtn.addEventListener('click', sendMessage);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 768) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  // Auto-resize textarea
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = Math.min(input.scrollHeight, 100) + 'px';
+  });
+})();
+</script>

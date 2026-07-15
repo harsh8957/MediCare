@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'Empowering Wellness, Enriching Lives' }) %>
+  <style>
+    /* ── Hero ── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding-top: 68px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute;
+      width: 700px; height: 700px;
+      background: radial-gradient(circle, rgba(37,99,235,0.07) 0%, transparent 65%);
+      top: -100px; right: -100px;
+      pointer-events: none;
+    }
+    .hero::after {
+      content: '';
+      position: absolute;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(79,70,229,0.05) 0%, transparent 65%);
+      bottom: 0; left: -50px;
+      pointer-events: none;
+    }
+    .hero-inner {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: center;
+      position: relative;
+      z-index: 1;
+      width: 100%;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(37,99,235,0.1);
+      border: 1px solid rgba(37,99,235,0.25);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #60a5fa;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .hero-badge svg { width: 13px; height: 13px; }
+    .hero-title {
+      font-size: clamp(2.4rem, 4.5vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin-bottom: 24px;
+      color: #f8fafc;
+    }
+    .hero-subtitle {
+      font-size: 1.1rem;
+      color: #94a3b8;
+      line-height: 1.75;
+      margin-bottom: 36px;
+      max-width: 480px;
+    }
+    .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 48px; }
+    .hero-stats { display: flex; gap: 40px; padding-top: 32px; border-top: 1px solid rgba(255,255,255,0.06); }
+    .hero-stat-val { font-size: 1.75rem; font-weight: 800; background: var(--brand-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; line-height: 1; margin-bottom: 4px; }
+    .hero-stat-lbl { font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+
+    /* Hero right — visual card */
+    .hero-visual { position: relative; }
+    .hero-card {
+      background: rgba(17,28,45,0.8);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 24px;
+      padding: 28px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+    }
+    .hero-doc-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: rgba(37,99,235,0.08);
+      border: 1px solid rgba(37,99,235,0.2);
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+    .hero-doc-avatar {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      background: var(--brand-grad);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.2rem; font-weight: 700; color: #fff;
+      flex-shrink: 0;
+    }
+    .hero-doc-name { font-size: 15px; font-weight: 700; color: #f8fafc; }
+    .hero-doc-spec { font-size: 12px; color: #64748b; margin-top: 2px; }
+    .hero-doc-rate { margin-left: auto; font-size: 13px; color: #facc15; font-weight: 700; }
+    .hero-appt-badge {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(34,197,94,0.1);
+      border: 1px solid rgba(34,197,94,0.2);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .hero-appt-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; flex-shrink: 0; animation: mc-pulse 2s infinite; }
+    .hero-appt-text { font-size: 13px; font-weight: 600; color: #22c55e; }
+    .hero-float-1 {
+      position: absolute;
+      top: -20px; right: -20px;
+      background: rgba(17,28,45,0.9);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 16px;
+      padding: 12px 18px;
+      backdrop-filter: blur(20px);
+      font-size: 13px; font-weight: 700;
+      animation: mc-fadeUp 1s ease 0.5s forwards; opacity: 0;
+    }
+    .hero-float-2 {
+      position: absolute;
+      bottom: -24px; left: -24px;
+      background: rgba(17,28,45,0.9);
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 16px;
+      padding: 12px 18px;
+      backdrop-filter: blur(20px);
+      font-size: 13px; font-weight: 700;
+      animation: mc-fadeUp 1s ease 0.8s forwards; opacity: 0;
+    }
+
+    /* ── Features ── */
+    .features-section { padding: 100px 0; }
+    .features-label { font-size: 12px; font-weight: 700; color: #60a5fa; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 12px; }
+    .features-title { font-size: clamp(1.8rem, 3vw, 2.8rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 16px; }
+    .features-sub { font-size: 1rem; color: #94a3b8; max-width: 520px; line-height: 1.7; margin-bottom: 60px; }
+    .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .feature-card {
+      background: rgba(17,28,45,0.7);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 20px;
+      padding: 28px;
+      transition: all 0.3s ease;
+    }
+    .feature-card:hover { border-color: rgba(37,99,235,0.3); transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.3); }
+    .feature-icon {
+      width: 48px; height: 48px;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+    }
+    .feature-icon svg { width: 22px; height: 22px; }
+    .feature-title { font-size: 1rem; font-weight: 700; margin-bottom: 8px; color: #f8fafc; }
+    .feature-desc  { font-size: 14px; color: #64748b; line-height: 1.65; }
+
+    /* ── How It Works ── */
+    .how-section { padding: 100px 0; background: rgba(17,28,45,0.3); }
+    .steps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 60px; }
+    .step-card {
+      background: rgba(17,28,45,0.6);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 20px;
+      padding: 28px 24px;
+      text-align: center;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    .step-card:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 40px; right: -12px;
+      width: 24px; height: 2px;
+      background: linear-gradient(90deg, rgba(37,99,235,0.4), transparent);
+    }
+    .step-card:hover { border-color: rgba(37,99,235,0.3); transform: translateY(-4px); }
+    .step-num {
+      width: 48px; height: 48px;
+      background: var(--brand-grad);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 800; color: #fff;
+      margin: 0 auto 20px;
+      box-shadow: 0 4px 20px rgba(37,99,235,0.35);
+    }
+    .step-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+    .step-desc  { font-size: 13px; color: #64748b; line-height: 1.6; }
+
+    /* ── CTA ── */
+    .cta-section { padding: 100px 0; }
+    .cta-box {
+      background: linear-gradient(135deg, rgba(37,99,235,0.12) 0%, rgba(79,70,229,0.08) 100%);
+      border: 1px solid rgba(37,99,235,0.2);
+      border-radius: 28px;
+      padding: 64px 48px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .cta-box::before {
+      content: '';
+      position: absolute;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(37,99,235,0.1) 0%, transparent 65%);
+      top: -100px; right: -100px;
+      pointer-events: none;
+    }
+    .cta-title { font-size: clamp(1.8rem, 3vw, 2.8rem); font-weight: 800; letter-spacing: -0.02em; margin-bottom: 16px; }
+    .cta-sub { font-size: 1rem; color: #94a3b8; max-width: 480px; margin: 0 auto 36px; line-height: 1.7; }
+    .cta-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    @media (max-width: 1024px) {
+      .hero-inner { grid-template-columns: 1fr; gap: 48px; }
+      .hero-visual { display: none; }
+      .features-grid { grid-template-columns: repeat(2, 1fr); }
+      .steps-grid { grid-template-columns: repeat(2, 1fr); }
+      .step-card::after { display: none; }
+    }
+    @media (max-width: 600px) {
+      .features-grid, .steps-grid { grid-template-columns: 1fr; }
+      .hero-stats { gap: 24px; }
+    }
+  </style>
+</head>
+<body>
+<%- include('./partials/navbar', { activePage: '', role: null }) %>
+<%- include('./partials/toast') %>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge">
+          <i data-lucide="shield-check"></i>
+          Trusted by 50,000+ patients across India
+        </div>
+        <h1 class="hero-title">
+          Healthcare that<br>
+          <span class="gradient-text">puts you first.</span>
+        </h1>
+        <p class="hero-subtitle">
+          Connect with verified doctors, book appointments instantly, and access quality healthcare — all from one platform.
+        </p>
+        <div class="hero-actions">
+          <a href="/patientSignup" class="btn btn-primary btn-lg">
+            <i data-lucide="calendar-plus"></i>
+            Book an Appointment
+          </a>
+          <a href="/findDoc" class="btn btn-secondary btn-lg">
+            <i data-lucide="stethoscope"></i>
+            Find a Doctor
+          </a>
+        </div>
+        <div class="hero-stats">
+          <div>
+            <div class="hero-stat-val">50K+</div>
+            <div class="hero-stat-lbl">Patients Served</div>
+          </div>
+          <div>
+            <div class="hero-stat-val">1,200+</div>
+            <div class="hero-stat-lbl">Verified Doctors</div>
+          </div>
+          <div>
+            <div class="hero-stat-val">98%</div>
+            <div class="hero-stat-lbl">Satisfaction Rate</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-float-1">
+          <span style="color:#22c55e;">✓</span> &nbsp;Appointment Confirmed
+        </div>
+        <div class="hero-card">
+          <div style="font-size:12px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:16px;">Top Doctors Today</div>
+          <div class="hero-doc-row">
+            <div class="hero-doc-avatar">RS</div>
+            <div>
+              <div class="hero-doc-name">Dr. Rahul Sharma</div>
+              <div class="hero-doc-spec">Cardiologist • Apollo Hospitals</div>
+            </div>
+            <div class="hero-doc-rate">⭐ 4.9</div>
+          </div>
+          <div class="hero-doc-row" style="margin-bottom:20px;">
+            <div class="hero-doc-avatar" style="background:linear-gradient(135deg,#22c55e,#16a34a);">PM</div>
+            <div>
+              <div class="hero-doc-name">Dr. Priya Mehta</div>
+              <div class="hero-doc-spec">Dermatologist • Fortis</div>
+            </div>
+            <div class="hero-doc-rate">⭐ 4.8</div>
+          </div>
+          <div class="hero-appt-badge">
+            <div class="hero-appt-dot"></div>
+            <div class="hero-appt-text">Next available slot: Today 5:30 PM</div>
+          </div>
+        </div>
+        <div class="hero-float-2">
+          <span style="color:#60a5fa;">🔵</span> &nbsp;1,200+ Verified Doctors
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURES ── -->
+<section class="features-section">
+  <div class="container">
+    <div class="text-center">
+      <div class="features-label">Why MediCare</div>
+      <h2 class="features-title">Everything you need in one place</h2>
+      <p class="features-sub" style="margin:0 auto 60px;">A complete digital health platform designed to make quality healthcare accessible for everyone.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card animate-fadeUp" style="animation-delay:0ms">
+        <div class="feature-icon" style="background:rgba(37,99,235,0.12);">
+          <i data-lucide="stethoscope" style="color:#60a5fa;width:22px;height:22px;"></i>
+        </div>
+        <div class="feature-title">Find Verified Doctors</div>
+        <div class="feature-desc">Browse 1,200+ specialist doctors with verified credentials, real patient reviews, and live availability.</div>
+      </div>
+      <div class="feature-card animate-fadeUp" style="animation-delay:80ms">
+        <div class="feature-icon" style="background:rgba(34,197,94,0.12);">
+          <i data-lucide="calendar-check" style="color:#22c55e;width:22px;height:22px;"></i>
+        </div>
+        <div class="feature-title">Instant Booking</div>
+        <div class="feature-desc">Book appointments in seconds. Choose your date, time, and consultation type — online or in-clinic.</div>
+      </div>
+      <div class="feature-card animate-fadeUp" style="animation-delay:160ms">
+        <div class="feature-icon" style="background:rgba(250,204,21,0.12);">
+          <i data-lucide="video" style="color:#facc15;width:22px;height:22px;"></i>
+        </div>
+        <div class="feature-title">Video Consultations</div>
+        <div class="feature-desc">Consult with specialists from the comfort of your home via high-quality, secure video calls.</div>
+      </div>
+      <div class="feature-card animate-fadeUp" style="animation-delay:240ms">
+        <div class="feature-icon" style="background:rgba(139,92,246,0.12);">
+          <i data-lucide="brain-circuit" style="color:#8b5cf6;width:22px;height:22px;"></i>
+        </div>
+        <div class="feature-title">AI Health Assistant</div>
+        <div class="feature-desc">Get preliminary health information and guidance from our AI chatbot, available 24/7.</div>
+      </div>
+      <div class="feature-card animate-fadeUp" style="animation-delay:320ms">
+        <div class="feature-icon" style="background:rgba(239,68,68,0.12);">
+          <i data-lucide="map-pin" style="color:#ef4444;width:22px;height:22px;"></i>
+        </div>
+        <div class="feature-title">Nearby Healthcare</div>
+        <div class="feature-desc">Locate hospitals, clinics, pharmacies, and emergency services near your current location.</div>
+      </div>
+      <div class="feature-card animate-fadeUp" style="animation-delay:400ms">
+        <div class="feature-icon" style="background:rgba(6,182,212,0.12);">
+          <i data-lucide="file-heart" style="color:#06b6d4;width:22px;height:22px;"></i>
+        </div>
+        <div class="feature-title">Health Records</div>
+        <div class="feature-desc">Store and access your medical history, prescriptions, and reports securely in one place.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── HOW IT WORKS ── -->
+<section class="how-section">
+  <div class="container">
+    <div class="text-center">
+      <div class="features-label">Simple Process</div>
+      <h2 class="features-title">How MediCare works</h2>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">1</div>
+        <div class="step-title">Create Your Account</div>
+        <div class="step-desc">Sign up in 60 seconds. No credit card required. Immediate access to all features.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">2</div>
+        <div class="step-title">Find Your Doctor</div>
+        <div class="step-desc">Search by specialty, city, hospital, or filter by rating, fee, and availability.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">3</div>
+        <div class="step-title">Book Appointment</div>
+        <div class="step-desc">Choose a convenient slot and consultation type. Instant confirmation sent to you.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">4</div>
+        <div class="step-title">Start Consultation</div>
+        <div class="step-desc">Attend in-clinic or join via video call. All your health details in one dashboard.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ── -->
+<section class="cta-section">
+  <div class="container">
+    <div class="cta-box">
+      <h2 class="cta-title">Ready to take control<br>of your health?</h2>
+      <p class="cta-sub">Join 50,000+ patients who trust MediCare for their healthcare needs. Sign up free today.</p>
+      <div class="cta-actions">
+        <a href="/patientSignup" class="btn btn-primary btn-lg">
+          <i data-lucide="user-plus"></i>
+          Get Started Free
+        </a>
+        <a href="/doctorSignup" class="btn btn-outline btn-lg">
+          <i data-lucide="stethoscope"></i>
+          Join as a Doctor
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<%- include('./partials/chatbot') %>
+
+<script>
+  // Initialize Lucide after page load
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.lucide) lucide.createIcons();
+  });
+</script>
+</body>
+</html>

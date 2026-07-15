@@ -1,0 +1,170 @@
+<%#
+  Shared navbar partial.
+  Params:
+    - activePage: string — highlights the current nav link
+    - role: 'patient' | 'doctor' | null — changes nav items based on role
+-%>
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+  <div class="navbar-inner">
+    <!-- Logo -->
+    <a href="/" class="navbar-logo" aria-label="MediCare Home">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="28" height="28" rx="8" fill="url(#logo-grad)"/>
+        <path d="M14 7v14M7 14h14" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="logo-grad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#2563EB"/>
+            <stop offset="1" stop-color="#4F46E5"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <span class="navbar-brand">MediCare</span>
+    </a>
+
+    <!-- Desktop Nav Links -->
+    <ul class="navbar-links" role="list">
+      <% if (typeof role !== 'undefined' && role === 'patient') { %>
+        <li><a href="/patientIndex" class="<%= activePage === 'home' ? 'active' : '' %>">
+          <i data-lucide="home" aria-hidden="true"></i> Home
+        </a></li>
+        <li><a href="/findDoc" class="<%= activePage === 'findDoc' ? 'active' : '' %>">
+          <i data-lucide="stethoscope" aria-hidden="true"></i> Find Doctors
+        </a></li>
+        <li><a href="/nearbyfinder" class="<%= activePage === 'nearby' ? 'active' : '' %>">
+          <i data-lucide="map-pin" aria-hidden="true"></i> Nearby
+        </a></li>
+        <li><a href="/article" class="<%= activePage === 'article' ? 'active' : '' %>">
+          <i data-lucide="newspaper" aria-hidden="true"></i> Articles
+        </a></li>
+        <li><a href="/patientPortal" class="<%= activePage === 'profile' ? 'active' : '' %>">
+          <i data-lucide="circle-user" aria-hidden="true"></i> My Portal
+        </a></li>
+      <% } else if (typeof role !== 'undefined' && role === 'doctor') { %>
+        <li><a href="/doctorIndex" class="<%= activePage === 'home' ? 'active' : '' %>">
+          <i data-lucide="home" aria-hidden="true"></i> Home
+        </a></li>
+        <li><a href="/nearbyfinder" class="<%= activePage === 'nearby' ? 'active' : '' %>">
+          <i data-lucide="map-pin" aria-hidden="true"></i> Nearby
+        </a></li>
+        <li><a href="/article" class="<%= activePage === 'article' ? 'active' : '' %>">
+          <i data-lucide="newspaper" aria-hidden="true"></i> Articles
+        </a></li>
+        <li><a href="/doctorPortal" class="<%= activePage === 'profile' ? 'active' : '' %>">
+          <i data-lucide="layout-dashboard" aria-hidden="true"></i> My Dashboard
+        </a></li>
+      <% } else { %>
+        <li><a href="/findDoc" class="<%= activePage === 'findDoc' ? 'active' : '' %>">
+          <i data-lucide="stethoscope" aria-hidden="true"></i> Find Doctors
+        </a></li>
+        <li><a href="/article" class="<%= activePage === 'article' ? 'active' : '' %>">
+          <i data-lucide="newspaper" aria-hidden="true"></i> Articles
+        </a></li>
+        <li><a href="/nearbyfinder" class="<%= activePage === 'nearby' ? 'active' : '' %>">
+          <i data-lucide="map-pin" aria-hidden="true"></i> Near Me
+        </a></li>
+      <% } %>
+    </ul>
+
+    <!-- Nav Actions -->
+    <div class="navbar-actions">
+      <% if (typeof role !== 'undefined' && (role === 'patient' || role === 'doctor')) { %>
+        <button id="logoutBtn" class="btn btn-danger btn-sm" aria-label="Logout">
+          <i data-lucide="log-out" aria-hidden="true"></i>
+          Logout
+        </button>
+      <% } else { %>
+        <a href="/patientLogin" class="btn btn-secondary btn-sm">Patient Login</a>
+        <a href="/doctorLogin"  class="btn btn-primary  btn-sm">Doctor Login</a>
+      <% } %>
+    </div>
+
+    <!-- Mobile Toggle -->
+    <button class="navbar-toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
+      <i data-lucide="menu" aria-hidden="true"></i>
+    </button>
+  </div>
+
+  <!-- Mobile Drawer -->
+  <div id="navMobile" style="
+    display: none;
+    position: absolute;
+    top: 68px; left: 0; right: 0;
+    background: rgba(8,19,33,0.97);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    padding: 16px 24px 24px;
+    z-index: 999;
+  ">
+    <ul style="display:flex;flex-direction:column;gap:4px;list-style:none;margin-bottom:16px;">
+      <% if (typeof role !== 'undefined' && role === 'patient') { %>
+        <li><a href="/patientIndex" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="home" style="width:16px;height:16px;"></i> Home</a></li>
+        <li><a href="/findDoc"      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="stethoscope" style="width:16px;height:16px;"></i> Find Doctors</a></li>
+        <li><a href="/nearbyfinder" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="map-pin" style="width:16px;height:16px;"></i> Nearby</a></li>
+        <li><a href="/article"      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="newspaper" style="width:16px;height:16px;"></i> Articles</a></li>
+        <li><a href="/patientPortal"style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="circle-user" style="width:16px;height:16px;"></i> My Portal</a></li>
+      <% } else if (typeof role !== 'undefined' && role === 'doctor') { %>
+        <li><a href="/doctorIndex"  style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="home" style="width:16px;height:16px;"></i> Home</a></li>
+        <li><a href="/nearbyfinder" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="map-pin" style="width:16px;height:16px;"></i> Nearby</a></li>
+        <li><a href="/article"      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="newspaper" style="width:16px;height:16px;"></i> Articles</a></li>
+        <li><a href="/doctorPortal" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="layout-dashboard" style="width:16px;height:16px;"></i> Dashboard</a></li>
+      <% } else { %>
+        <li><a href="/findDoc"      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="stethoscope" style="width:16px;height:16px;"></i> Find Doctors</a></li>
+        <li><a href="/article"      style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="newspaper" style="width:16px;height:16px;"></i> Articles</a></li>
+        <li><a href="/nearbyfinder" style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#94a3b8;font-size:0.9rem;font-weight:500;"><i data-lucide="map-pin" style="width:16px;height:16px;"></i> Near Me</a></li>
+      <% } %>
+    </ul>
+    <% if (typeof role !== 'undefined' && (role === 'patient' || role === 'doctor')) { %>
+      <button id="logoutBtnMobile" class="btn btn-danger btn-sm w-full">
+        <i data-lucide="log-out"></i> Logout
+      </button>
+    <% } else { %>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <a href="/patientLogin" class="btn btn-secondary btn-sm w-full">Patient Login</a>
+        <a href="/doctorLogin"  class="btn btn-primary  btn-sm w-full">Doctor Login</a>
+      </div>
+    <% } %>
+  </div>
+</nav>
+
+<script>
+  // Initialize Lucide icons as soon as navbar is parsed
+  if (window.lucide) lucide.createIcons();
+
+  // Mobile nav toggle
+  const navToggle  = document.getElementById('navToggle');
+  const navMobile  = document.getElementById('navMobile');
+  if (navToggle && navMobile) {
+    navToggle.addEventListener('click', () => {
+      const isOpen = navMobile.style.display === 'block';
+      navMobile.style.display = isOpen ? 'none' : 'block';
+      navToggle.setAttribute('aria-expanded', String(!isOpen));
+    });
+  }
+
+  // Close mobile menu on link click
+  document.querySelectorAll('#navMobile a').forEach(a => {
+    a.addEventListener('click', () => {
+      if (navMobile) navMobile.style.display = 'none';
+    });
+  });
+
+  // Logout handler (desktop)
+  function doLogout() {
+    const token = sessionStorage.getItem('mediconnect_token');
+    fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token ? { 'Authorization': `Bearer ${token}` } : {}) }
+    }).catch(() => {}).finally(() => {
+      sessionStorage.removeItem('mediconnect_token');
+      sessionStorage.removeItem('mediconnect_refresh');
+      sessionStorage.removeItem('mediconnect_role');
+      window.location.href = '/';
+    });
+  }
+
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) { logoutBtn.addEventListener('click', () => { logoutBtn.classList.add('loading'); doLogout(); }); }
+
+  const logoutBtnMobile = document.getElementById('logoutBtnMobile');
+  if (logoutBtnMobile) { logoutBtnMobile.addEventListener('click', doLogout); }
+</script>

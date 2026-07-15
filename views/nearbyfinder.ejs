@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'Find Nearby Health Centers' }) %>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <style>
+    .nearby-page { padding: calc(68px + 32px) 0 40px; min-height: 100vh; display: flex; flex-direction: column; }
+    .nearby-header { margin-bottom: 24px; }
+    .nearby-badge { display:inline-flex; align-items:center; gap:6px; background:rgba(37,99,235,0.1); border:1px solid rgba(37,99,235,0.2); padding:5px 12px; border-radius:999px; font-size:12px; font-weight:700; color:#60a5fa; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:12px; }
+    .nearby-badge svg { width:12px; height:12px; }
+    .nearby-title { font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 800; margin-bottom: 8px; letter-spacing:-0.02em; }
+    .nearby-subtitle { color: var(--text-2); font-size: 1rem; }
+
+    .nearby-layout { display: grid; grid-template-columns: 360px 1fr; gap: 24px; height: calc(100vh - 220px); min-height: 600px; flex: 1; }
+    
+    /* Sidebar */
+    .nearby-sidebar { display: flex; flex-direction: column; gap: 20px; overflow-y: auto; padding-right: 8px; }
+    
+    .search-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 24px;
+    }
+    .search-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: var(--text-1); }
+    .category-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .category-btn {
+      padding: 12px; border: 1px solid var(--border); border-radius: var(--r-lg);
+      background: var(--bg-input); color: var(--text-2);
+      font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .category-btn svg { width: 20px; height: 20px; }
+    .category-btn:hover { border-color: rgba(37,99,235,0.3); color: var(--text-1); }
+    .category-btn.active {
+      background: rgba(37,99,235,0.1); border-color: var(--brand); color: var(--brand-light);
+    }
+    
+    .results-card {
+      background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-xl);
+      flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .results-header { padding: 20px 24px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 15px; }
+    .results-list { flex: 1; overflow-y: auto; padding: 12px; }
+    
+    .result-item {
+      padding: 16px; border: 1px solid transparent; border-radius: var(--r-lg);
+      cursor: pointer; transition: all 0.2s; margin-bottom: 8px;
+    }
+    .result-item:hover { background: var(--bg-input); border-color: var(--border); }
+    .result-name { font-size: 14px; font-weight: 700; color: var(--text-1); margin-bottom: 4px; }
+    .result-dist { font-size: 12px; color: var(--brand-light); font-weight: 600; margin-bottom: 4px; }
+    .result-address { font-size: 12px; color: var(--text-3); }
+
+    /* Map wrapper */
+    .map-wrapper {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--r-xl); overflow: hidden; position: relative;
+    }
+    #map { width: 100%; height: 100%; z-index: 1; }
+
+    /* Custom Map UI over leaflet */
+    .leaflet-container { background: #081321 !important; font-family: var(--font); }
+    .leaflet-popup-content-wrapper { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--r-lg); color: var(--text-1); box-shadow: var(--shadow-xl); }
+    .leaflet-popup-tip { background: var(--bg-elevated); border: 1px solid var(--border); }
+    .leaflet-popup-close-button { color: var(--text-2) !important; }
+
+    @media (max-width: 900px) {
+      .nearby-layout { grid-template-columns: 1fr; height: auto; display: flex; flex-direction: column; }
+      .map-wrapper { min-height: 400px; order: -1; }
+    }
+  </style>
+</head>
+<body>
+
+<%- include('./partials/navbar', { activePage: 'nearby', role: null }) %>
+<%- include('./partials/toast') %>
+
+<div class="nearby-page">
+  <div class="container" style="height:100%;display:flex;flex-direction:column;">
+    <div class="nearby-header">
+      <div class="nearby-badge"><i data-lucide="map-pin"></i> Locator</div>
+      <h1 class="nearby-title">Find <span class="gradient-text">Nearby</span> Healthcare</h1>
+      <p class="nearby-subtitle">Locate hospitals, clinics, and pharmacies near your location.</p>
+    </div>
+
+    <div class="nearby-layout">
+      <!-- Sidebar -->
+      <div class="nearby-sidebar">
+        <div class="search-card">
+          <div class="search-title">Search by Type</div>
+          <div class="category-grid">
+            <button class="category-btn active" data-category="hospital">
+              <i data-lucide="building-2"></i> Hospital
+            </button>
+            <button class="category-btn" data-category="clinic">
+              <i data-lucide="stethoscope"></i> Clinic
+            </button>
+            <button class="category-btn" data-category="pharmacy">
+              <i data-lucide="pill"></i> Pharmacy
+            </button>
+            <button class="category-btn" data-category="dentist">
+              <i data-lucide="smile"></i> Dentist
+            </button>
+          </div>
+          <button id="findMeBtn" class="btn btn-primary btn-block">
+            <i data-lucide="navigation"></i> Locate Me
+          </button>
+        </div>
+        
+        <div class="results-card">
+          <div class="results-header" id="resultsCount">Results near you</div>
+          <div class="results-list" id="resultsList">
+            <div class="empty-state" style="padding: 40px 20px;">
+              <i data-lucide="map-pin" style="width:32px;height:32px;color:var(--text-3);margin-bottom:12px;"></i>
+              <div style="font-size:14px;color:var(--text-2);text-align:center;">Click 'Locate Me' to see nearby healthcare centers.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map -->
+      <div class="map-wrapper">
+        <div id="map"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('./partials/chatbot') %>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+<script>
+  let map, userMarker;
+  let currentCategory = 'hospital';
+  const markers = [];
+  const OSRM_URL = "https://router.project-osrm.org/route/v1/driving/";
+
+  // Map theme: CartoDB Dark Matter
+  const mapStyle = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.lucide) lucide.createIcons();
+
+    // Default center (India/Delhi if permission not granted yet)
+    map = L.map('map', { zoomControl: false }).setView([28.6139, 77.2090], 12);
+    L.tileLayer(mapStyle, {
+      attribution: '&copy; <a href="https://carto.com/">CartoDB</a>',
+      subdomains: 'abcd',
+      maxZoom: 20
+    }).addTo(map);
+    
+    // Move zoom control
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    // Category buttons
+    document.querySelectorAll('.category-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+        e.currentTarget.classList.add('active');
+        currentCategory = e.currentTarget.dataset.category;
+        if (userMarker) fetchNearby(userMarker.getLatLng().lat, userMarker.getLatLng().lng);
+      });
+    });
+
+    document.getElementById('findMeBtn').addEventListener('click', locateUser);
+  });
+
+  function locateUser() {
+    const btn = document.getElementById('findMeBtn');
+    btn.classList.add('loading');
+    
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          btn.classList.remove('loading');
+          const lat = position.coords.latitude;
+          const lng = position.coords.longitude;
+          
+          if (userMarker) map.removeLayer(userMarker);
+          
+          // Custom user icon
+          const userIcon = L.divIcon({
+            html: `<div style="background:#2563EB;width:16px;height:16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 10px rgba(37,99,235,0.8);"></div>`,
+            className: '', iconSize: [16, 16], iconAnchor: [8, 8]
+          });
+          
+          userMarker = L.marker([lat, lng], {icon: userIcon}).addTo(map);
+          userMarker.bindPopup("<b>You are here</b>").openPopup();
+          map.setView([lat, lng], 14);
+          
+          fetchNearby(lat, lng);
+        },
+        error => {
+          btn.classList.remove('loading');
+          window.toast.error('Location Error', 'Unable to retrieve your location. Please allow location access.');
+        }
+      );
+    } else {
+      btn.classList.remove('loading');
+      window.toast.error('Error', 'Geolocation is not supported by your browser.');
+    }
+  }
+
+  async function fetchNearby(lat, lng) {
+    // Clear old markers
+    markers.forEach(m => map.removeLayer(m));
+    markers.length = 0;
+    
+    const list = document.getElementById('resultsList');
+    list.innerHTML = `<div style="padding:40px;text-align:center;color:var(--text-3);">Searching nearby...</div>`;
+
+    // Overpass API for POIs
+    const queryMap = {
+      hospital: '["amenity"="hospital"]',
+      clinic: '["amenity"="clinic"]',
+      pharmacy: '["amenity"="pharmacy"]',
+      dentist: '["amenity"="dentist"]'
+    };
+    
+    const query = `
+      [out:json];
+      (
+        node${queryMap[currentCategory]}(around:5000,${lat},${lng});
+        way${queryMap[currentCategory]}(around:5000,${lat},${lng});
+      );
+      out center;
+    `;
+    
+    try {
+      const res = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      
+      if (!data.elements || data.elements.length === 0) {
+        list.innerHTML = `<div class="empty-state" style="padding:40px 20px;"><div style="font-size:14px;color:var(--text-2);text-align:center;">No ${currentCategory}s found within 5km.</div></div>`;
+        document.getElementById('resultsCount').innerText = `0 results found`;
+        return;
+      }
+      
+      let html = '';
+      document.getElementById('resultsCount').innerText = `${data.elements.length} results found`;
+
+      // Custom icon for POI
+      const getIcon = () => {
+        let color = '#ef4444'; // default red
+        if(currentCategory==='pharmacy') color = '#22c55e';
+        if(currentCategory==='clinic') color = '#facc15';
+        if(currentCategory==='dentist') color = '#06b6d4';
+        return L.divIcon({
+          html: `<div style="background:${color};width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,0.5);"></div>`,
+          className: '', iconSize: [14, 14], iconAnchor: [7, 7]
+        });
+      };
+
+      data.elements.forEach((el, i) => {
+        const pLat = el.lat || el.center.lat;
+        const pLng = el.lon || el.center.lon;
+        const name = el.tags?.name || `Unnamed ${currentCategory}`;
+        const dist = (map.distance([lat, lng], [pLat, pLng]) / 1000).toFixed(1);
+        
+        const m = L.marker([pLat, pLng], {icon: getIcon()}).addTo(map);
+        m.bindPopup(`<div style="font-size:14px;font-weight:700;margin-bottom:4px;">${name}</div><div style="font-size:12px;color:var(--text-2);">${dist} km away</div>`);
+        markers.push(m);
+        
+        html += `
+          <div class="result-item animate-fadeUp" style="animation-delay:${i*40}ms" onclick="focusMap(${pLat}, ${pLng})">
+            <div class="result-name">${name}</div>
+            <div class="result-dist">${dist} km away</div>
+            <div class="result-address">${el.tags?.['addr:street'] || 'Address unavailable'}</div>
+          </div>
+        `;
+      });
+      list.innerHTML = html;
+      
+      // Fit bounds
+      const group = new L.featureGroup([userMarker, ...markers]);
+      map.fitBounds(group.getBounds().pad(0.1));
+      
+    } catch(e) {
+      list.innerHTML = `<div style="padding:20px;color:#ef4444;text-align:center;">Failed to load data. Please try again.</div>`;
+    }
+  }
+
+  window.focusMap = function(lat, lng) {
+    map.setView([lat, lng], 16);
+    if(window.innerWidth < 900) {
+      document.querySelector('.map-wrapper').scrollIntoView({behavior:'smooth'});
+    }
+  };
+</script>
+</body>
+</html>

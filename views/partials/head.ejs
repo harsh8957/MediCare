@@ -1,0 +1,28 @@
+<%#
+  Shared <head> partial — included in every view.
+  Usage: include('./partials/head', { title: 'Page Title' })
+-%>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#081321">
+<meta name="description" content="MediCare — Your digital bridge to quality healthcare. Book appointments, connect with doctors, and access health resources.">
+<title><%= title ? `${title} | MediCare` : 'MediCare — Empowering Wellness' %></title>
+
+<!-- Favicon -->
+<link rel="icon" type="image/x-icon" href="/images/favicon.ico">
+
+<!-- Inter Font -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+<!-- Font Awesome (kept for backward compat with icon content) -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+  integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA=="
+  crossorigin="anonymous" referrerpolicy="no-referrer">
+
+<!-- Lucide Icons — global, no per-page CDN needed -->
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+
+<!-- MediCare Design System -->
+<link rel="stylesheet" href="/css/main.css">
