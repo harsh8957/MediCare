@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'Patient Registration' }) %>
+  <style>
+    /* Auth form layout adjustments */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 768px) { .form-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<%- include('./partials/toast') %>
+
+<main class="auth-page">
+  <div class="auth-visual" aria-hidden="true">
+    <img src="/images/patientsignup-img.jpg" alt="" class="auth-visual-img">
+    <div class="auth-visual-overlay">
+      <h2 class="auth-visual-title">Start your<br>health journey.</h2>
+      <p class="auth-visual-sub">Create an account and book your first appointment today.</p>
+    </div>
+  </div>
+
+  <div class="auth-form-side">
+    <a href="/" class="auth-logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="8" fill="url(#lgp)"/><path d="M14 7v14M7 14h14" stroke="white" stroke-width="2.5" stroke-linecap="round"/><defs><linearGradient id="lgp" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#2563EB"/><stop offset="1" stop-color="#4F46E5"/></linearGradient></defs></svg>
+      <span class="auth-logo-text">MediCare</span>
+    </a>
+
+    <h1 class="auth-title">Create patient account</h1>
+    <p class="auth-subtitle">Join MediCare — it's completely free</p>
+
+
+
+    <form id="signupForm" novalidate aria-label="Patient registration form">
+      <div class="form-group">
+        <label class="form-label" for="name">Full Name</label>
+        <div class="input-group">
+          <i data-lucide="user" class="input-icon"></i>
+          <input type="text" id="name" name="name" class="form-input"
+            placeholder="John Doe" autocomplete="name" required aria-required="true">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <div class="input-group">
+          <i data-lucide="mail" class="input-icon"></i>
+          <input type="email" id="email" name="email" class="form-input"
+            placeholder="you@example.com" autocomplete="email" required aria-required="true">
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-group">
+          <i data-lucide="lock" class="input-icon"></i>
+          <input type="password" id="password" name="password" class="form-input"
+            placeholder="Min. 8 characters" autocomplete="new-password" required
+            aria-required="true" minlength="8">
+        </div>
+        <p class="text-xs text-muted" style="margin-top: var(--space-1);">Must be at least 8 characters</p>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="age">Age</label>
+          <div class="input-group">
+            <i data-lucide="calendar" class="input-icon"></i>
+            <input type="number" id="age" name="age" class="form-input"
+              placeholder="25" min="0" max="150" required aria-required="true">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="gender">Gender</label>
+          <select id="gender" name="gender" class="form-input form-select" required aria-required="true">
+            <option value="" disabled selected>Select gender</option>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitBtn">
+        <i data-lucide="user-plus"></i>
+        Create Account
+      </button>
+    </form>
+
+    <p class="auth-footer-link">
+      Already have an account? <a href="/patientLogin">Sign in</a>
+    </p>
+    <p class="auth-footer-link" style="margin-top: var(--space-2);">
+      <a href="/doctorSignup">Register as a Doctor instead</a>
+    </p>
+  </div>
+</main>
+
+<script>
+document.getElementById('signupForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+
+  const name = document.getElementById('name').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const age = document.getElementById('age').value;
+  const gender = document.getElementById('gender').value;
+
+  if (!name || !email || !password || !age || !gender) {
+    window.toast.error('Validation Error', 'Please fill in all fields.');
+    return;
+  }
+
+  if (password.length < 8) {
+    window.toast.error('Validation Error', 'Password must be at least 8 characters.');
+    return;
+  }
+
+  btn.classList.add('loading');
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/auth/patient/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password, age: Number(age), gender }),
+    });
+
+    const data = await res.json();
+
+    if (res.ok && data.success) {
+      window.toast.success('Account created!', 'Please sign in to continue.');
+      setTimeout(() => { window.location.href = '/patientLogin'; }, 1200);
+    } else {
+      window.toast.error('Registration Failed', data.message || 'Please try again.');
+    }
+  } catch {
+    window.toast.error('Network Error', 'Please check your connection.');
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>

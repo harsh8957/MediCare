@@ -1,0 +1,51 @@
+<%# Toast Notification System -%>
+<div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+window.toast = {
+  _show(type, title, message, duration = 4000) {
+    const icons = {
+      success: '<i data-lucide="check-circle"></i>',
+      error:   '<i data-lucide="x-circle"></i>',
+      warning: '<i data-lucide="alert-triangle"></i>',
+      info:    '<i data-lucide="info"></i>'
+    };
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+
+    const id = 'toast-' + Date.now();
+    const el = document.createElement('div');
+    el.className = `toast toast-${type}`;
+    el.id = id;
+    el.innerHTML = `
+      <div class="toast-icon">${icons[type] || icons.info}</div>
+      <div class="toast-body">
+        <div class="toast-title">${title}</div>
+        ${message ? `<div class="toast-message">${message}</div>` : ''}
+      </div>
+      <button class="toast-close" onclick="window.toast._close('${id}')" aria-label="Close">
+        <i data-lucide="x"></i>
+      </button>
+    `;
+
+    container.appendChild(el);
+    if (window.lucide) lucide.createIcons({ nodes: [el] });
+
+    if (duration > 0) {
+      setTimeout(() => this._close(id), duration);
+    }
+  },
+
+  _close(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('hiding');
+    setTimeout(() => el.remove(), 400);
+  },
+
+  success(title, message, d) { this._show('success', title, message, d); },
+  error(title, message, d)   { this._show('error',   title, message, d); },
+  warning(title, message, d) { this._show('warning', title, message, d); },
+  info(title, message, d)    { this._show('info',    title, message, d); },
+};
+</script>

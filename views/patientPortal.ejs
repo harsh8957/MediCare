@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'My Patient Portal' }) %>
+  <style>
+    /* ── Patient Portal Premium Styles ── */
+    .stats-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
+    .stat-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 20px 24px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .stat-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .stat-icon svg { width: 20px; height: 20px; }
+    .stat-value { font-size: 1.75rem; font-weight: 800; color: var(--text-1); line-height: 1; margin-bottom: 4px; }
+    .stat-label { font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+    .skeleton-list { display: flex; flex-direction: column; gap: 12px; }
+    .skeleton-appt { height: 90px; border-radius: var(--r-xl); }
+    .appointment-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
+      padding: 20px 24px;
+      margin-bottom: 12px;
+      transition: all 0.25s ease;
+    }
+    .appointment-card:hover { border-color: rgba(37,99,235,0.3); transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+    .appointment-card-header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .appointment-card-name { font-size: 15px; font-weight: 700; color: var(--text-1); margin-bottom: 4px; }
+    .appointment-card-time { font-size: 13px; color: var(--text-3); display:flex; align-items:center; gap:6px; }
+    .appointment-card-time svg { width: 13px; height: 13px; }
+    .appointment-card-room { font-size: 12px; color: var(--text-3); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .badge-info { background:rgba(37,99,235,0.12); color:#60a5fa; border:1px solid rgba(37,99,235,0.25); border-radius:6px; font-size:11px; font-weight:700; padding:3px 8px; }
+    @media (max-width: 768px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 500px) { .stats-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<%- include('./partials/navbar', { activePage: 'profile', role: 'patient' }) %>
+<%- include('./partials/toast') %>
+
+<div class="portal-page">
+  <div class="container">
+    <!-- Header -->
+    <div class="portal-header">
+      <div class="skeleton skeleton-text" id="greetSkeleton" style="width:280px;height:28px;"></div>
+      <h1 class="portal-title" id="portalTitle" style="display:none;">
+        Welcome back, <span id="patientName" class="gradient-text">—</span> 👋
+      </h1>
+      <p class="portal-subtitle">Here's an overview of your health dashboard</p>
+    </div>
+
+    <!-- Body -->
+    <div class="portal-body">
+      <!-- Stats -->
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(37,99,235,0.12);"><i data-lucide="calendar" style="color:#60a5fa;"></i></div>
+          <div><div class="stat-value" id="statUpcoming">—</div><div class="stat-label">Upcoming</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(34,197,94,0.12);"><i data-lucide="check-circle" style="color:#22c55e;"></i></div>
+          <div><div class="stat-value" id="statPast">—</div><div class="stat-label">Completed</div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:rgba(250,204,21,0.12);"><i data-lucide="user" style="color:#facc15;"></i></div>
+          <div><div class="stat-value" id="statAge">—</div><div class="stat-label">Age</div></div>
+        </div>
+      </div>
+
+      <div class="portal-grid">
+        <!-- Left — Profile -->
+        <aside>
+          <div class="profile-card">
+            <div class="profile-avatar" id="avatarInitial" aria-hidden="true">?</div>
+            <div class="profile-name" id="profileName">
+              <div class="skeleton skeleton-text" style="width:80%;margin:0 auto;"></div>
+            </div>
+            <div class="profile-role">Patient</div>
+            <div class="profile-divider"></div>
+            <div class="profile-field">
+              <div class="profile-field-label">Email</div>
+              <div class="profile-field-value" id="profileEmail">—</div>
+            </div>
+            <div class="profile-field">
+              <div class="profile-field-label">Age</div>
+              <div class="profile-field-value" id="profileAge">—</div>
+            </div>
+            <div class="profile-field">
+              <div class="profile-field-label">Gender</div>
+              <div class="profile-field-value" id="profileGender">—</div>
+            </div>
+            <div class="profile-field">
+              <div class="profile-field-label">Member Since</div>
+              <div class="profile-field-value" id="profileSince">—</div>
+            </div>
+            <div class="profile-divider"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <a href="/video" class="btn btn-primary btn-block" style="margin-bottom:8px;">
+                <i data-lucide="video"></i> Join Video Call
+              </a>
+              <a href="/findDoc" class="btn btn-secondary btn-block">
+                <i data-lucide="stethoscope"></i> Find a Doctor
+              </a>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right — Appointments -->
+        <main>
+          <div class="appointments-tabs" role="tablist">
+            <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tabUpcoming" data-tab="upcoming">
+              <i data-lucide="clock" style="width:14px;height:14px;"></i> Upcoming
+            </button>
+            <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tabPast" data-tab="past">
+              <i data-lucide="calendar-check" style="width:14px;height:14px;"></i> Completed
+            </button>
+          </div>
+
+          <div id="tabUpcoming" class="tab-content active" role="tabpanel">
+            <div class="skeleton-list" id="skeletonUpcoming">
+              <div class="skeleton skeleton-appt"></div>
+              <div class="skeleton skeleton-appt"></div>
+            </div>
+            <div id="upcomingList" style="display:none;"></div>
+          </div>
+
+          <div id="tabPast" class="tab-content" role="tabpanel">
+            <div id="pastList"></div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('./partials/chatbot') %>
+
+<script>
+function switchTab(btn, tab) {
+  document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active'); btn.setAttribute('aria-selected','true');
+  document.getElementById(`tab${tab.charAt(0).toUpperCase()+tab.slice(1)}`).classList.add('active');
+}
+
+// Add event listeners to tabs
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    switchTab(e.currentTarget, btn.getAttribute('data-tab'));
+  });
+});
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr);
+  return d.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function appointmentCard(appt, isPast) {
+  const statusBadge = isPast
+    ? `<span class="badge badge-info">Completed</span>`
+    : `<span class="badge badge-success">Upcoming</span>`;
+
+  const joinBtn = !isPast ? `
+    <a href="/video?room=${encodeURIComponent(appt.roomName)}" class="btn btn-primary btn-sm">
+      <i data-lucide="video"></i> Join
+    </a>` : '';
+
+  return `
+    <div class="appointment-card" role="article" aria-label="Appointment with ${appt.withName}">
+      <div class="appointment-card-header">
+        <div>
+          <div class="appointment-card-name">Dr. ${appt.withName}</div>
+          <div class="appointment-card-time">
+            <i data-lucide="clock"></i>
+            ${formatDate(appt.date)}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${statusBadge}
+          ${joinBtn}
+        </div>
+      </div>
+      <div class="appointment-card-room">Room: ${appt.roomName || '—'}</div>
+    </div>`;
+}
+
+function emptyState(msg) {
+  return `<div class="empty-state">
+    <div class="empty-icon"><i data-lucide="calendar-x" style="width:28px;height:28px;color:#64748b;"></i></div>
+    <div class="empty-title">No appointments</div>
+    <div class="empty-desc">${msg}</div>
+  </div>`;
+}
+
+async function loadPortal() {
+  const token = sessionStorage.getItem('mediconnect_token');
+  if (!token) {
+    window.toast.error('Not authenticated', 'Please log in to access your portal.');
+    setTimeout(() => { window.location.href = '/patientLogin'; }, 1500);
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/patient/me', {
+      headers: { 'Authorization': `Bearer ${token}` },
+    });
+
+    if (res.status === 401) {
+      window.toast.error('Session expired', 'Please log in again.');
+      sessionStorage.clear();
+      setTimeout(() => { window.location.href = '/patientLogin'; }, 1500);
+      return;
+    }
+
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message);
+
+    const { user, appointments } = data.data;
+
+    // Profile
+    document.getElementById('greetSkeleton').style.display = 'none';
+    document.getElementById('portalTitle').style.display = 'block';
+    document.getElementById('patientName').textContent = user.name;
+    document.getElementById('avatarInitial').textContent = user.name.charAt(0).toUpperCase();
+    document.getElementById('profileName').textContent = user.name;
+    document.getElementById('profileEmail').textContent = user.email;
+    document.getElementById('profileAge').textContent = `${user.age} years`;
+    document.getElementById('profileGender').textContent = user.gender
+      ? user.gender.charAt(0).toUpperCase() + user.gender.slice(1) : '—';
+    document.getElementById('profileSince').textContent = user.createdAt
+      ? new Date(user.createdAt).toLocaleDateString('en-IN', { dateStyle: 'medium' }) : '—';
+
+    // Stats
+    document.getElementById('statUpcoming').textContent = appointments.upcoming.length;
+    document.getElementById('statPast').textContent = appointments.past.length;
+    document.getElementById('statAge').textContent = user.age || '—';
+
+    // Upcoming appointments
+    document.getElementById('skeletonUpcoming').style.display = 'none';
+    const upcomingEl = document.getElementById('upcomingList');
+    upcomingEl.style.display = 'block';
+    if (appointments.upcoming.length === 0) {
+      upcomingEl.innerHTML = emptyState('No upcoming appointments. <a href="/findDoc" style="color:var(--accent-primary);">Book one now</a>');
+    } else {
+      upcomingEl.innerHTML = appointments.upcoming
+        .map(a => appointmentCard(a, false))
+        .join('');
+    }
+
+    // Past appointments
+    const pastEl = document.getElementById('pastList');
+    if (appointments.past.length === 0) {
+      pastEl.innerHTML = emptyState('No past appointments yet.');
+    } else {
+      pastEl.innerHTML = appointments.past
+        .map(a => appointmentCard(a, true))
+        .join('');
+    }
+
+  } catch (err) {
+    window.toast.error('Error', err.message || 'Failed to load portal data.');
+  }
+}
+
+window.addEventListener('DOMContentLoaded', loadPortal);
+</script>
+</body>
+</html>

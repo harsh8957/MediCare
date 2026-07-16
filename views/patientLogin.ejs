@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'Patient Login' }) %>
+  <style>
+    /* Auth page visual trust badges */
+    .auth-trust { display: flex; flex-direction: column; gap: 12px; margin-top: 28px; }
+    .auth-trust-item {
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(255,255,255,0.06); border-radius: 10px;
+      padding: 10px 14px; color: rgba(255,255,255,0.8); font-size: 13px; font-weight: 500;
+    }
+    .auth-trust-item i { color: #22C55E; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+<%- include('./partials/toast') %>
+
+<main class="auth-page">
+  <!-- Visual Side -->
+  <div class="auth-visual" aria-hidden="true">
+    <img src="/images/patientlogin-img.jpg" alt="" class="auth-visual-img">
+    <div class="auth-visual-overlay">
+      <h2 class="auth-visual-title">Your health,<br>our priority.</h2>
+      <p class="auth-visual-sub">Access your appointments and health records anytime.</p>
+    </div>
+  </div>
+
+  <!-- Form Side -->
+  <div class="auth-form-side">
+    <a href="/" class="auth-logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><rect width="28" height="28" rx="8" fill="url(#lgp)"/><path d="M14 7v14M7 14h14" stroke="white" stroke-width="2.5" stroke-linecap="round"/><defs><linearGradient id="lgp" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse"><stop stop-color="#2563EB"/><stop offset="1" stop-color="#4F46E5"/></linearGradient></defs></svg>
+      <span class="auth-logo-text">MediCare</span>
+    </a>
+
+    <h1 class="auth-title">Welcome back</h1>
+    <p class="auth-subtitle">Sign in to your patient account</p>
+
+
+
+    <form id="loginForm" novalidate aria-label="Patient login form">
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <div class="input-group">
+          <i data-lucide="mail" class="input-icon"></i>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            class="form-input"
+            placeholder="you@example.com"
+            autocomplete="email"
+            required
+            aria-required="true"
+          >
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="input-group">
+          <i data-lucide="lock" class="input-icon"></i>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            class="form-input"
+            placeholder="••••••••"
+            autocomplete="current-password"
+            required
+            aria-required="true"
+          >
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-block" id="submitBtn">
+        <i data-lucide="log-in"></i>
+        Sign In
+      </button>
+    </form>
+
+    <p class="auth-footer-link">
+      Don't have an account?
+      <a href="/patientSignup">Create one free</a>
+    </p>
+
+    <p class="auth-footer-link" style="margin-top: var(--space-2);">
+      <a href="/doctorLogin">Sign in as a Doctor instead</a>
+    </p>
+  </div>
+</main>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  const errorEl = document.getElementById('authError');
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  // Client-side validation
+  if (!email || !password) {
+    window.toast.error('Validation Error', 'Please enter your email and password.');
+    return;
+  }
+
+  btn.classList.add('loading');
+  btn.disabled = true;
+
+  try {
+    const res = await fetch('/api/auth/patient/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await res.json();
+
+    if (res.ok && data.success) {
+      // Store tokens — using sessionStorage for XSS reduction
+      sessionStorage.setItem('mediconnect_token', data.data.accessToken);
+      sessionStorage.setItem('mediconnect_refresh', data.data.refreshToken);
+      sessionStorage.setItem('mediconnect_role', 'patient');
+      window.toast.success('Login successful', 'Redirecting to your portal...');
+      setTimeout(() => { window.location.href = '/patientPortal'; }, 800);
+    } else {
+      window.toast.error('Login Failed', data.message || 'Please check your credentials.');
+      document.getElementById('password').value = '';
+      document.getElementById('password').focus();
+    }
+  } catch {
+    window.toast.error('Network Error', 'Please check your connection and try again.');
+  } finally {
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.lucide) lucide.createIcons();
+});
+</script>
+</body>
+</html>
