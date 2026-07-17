@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'Health Records' }) %>
+  <style>
+    .records-page { padding: calc(68px + 40px) 0 80px; min-height: 100vh; }
+    
+    .records-header { margin-bottom: 32px; }
+    .records-title { font-size: 2rem; font-weight: 800; color: var(--text-1); margin-bottom: 8px; }
+    .records-subtitle { color: var(--text-2); font-size: 1rem; }
+
+    .records-grid { display: grid; grid-template-columns: 300px 1fr; gap: 32px; }
+    
+    .profile-card {
+      background: var(--bg-surface); border: 1px solid var(--border);
+      border-radius: var(--r-xl); padding: 24px;
+    }
+    .profile-avatar {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: linear-gradient(135deg, #00d4aa 0%, #00a383 100%);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 2rem; font-weight: 700; color: #fff; margin: 0 auto 16px;
+    }
+    .profile-name { text-align: center; font-size: 1.25rem; font-weight: 700; color: var(--text-1); margin-bottom: 4px; }
+    .profile-meta { text-align: center; font-size: 13px; color: var(--text-2); margin-bottom: 24px; }
+    
+    .profile-field { display: flex; justify-content: space-between; border-bottom: 1px solid var(--border); padding: 12px 0; }
+    .profile-field:last-child { border-bottom: none; }
+    .field-lbl { font-size: 12px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; }
+    .field-val { font-size: 14px; font-weight: 500; color: var(--text-1); }
+
+    .records-content { display: flex; flex-direction: column; gap: 24px; }
+    .records-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-xl); padding: 24px; }
+    .card-head { font-size: 1.1rem; font-weight: 700; color: var(--text-1); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+    .card-head svg { width: 18px; height: 18px; color: var(--brand-light); }
+    
+    .table-wrap { overflow-x: auto; }
+    .records-table { width: 100%; border-collapse: collapse; }
+    .records-table th { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; background: var(--bg-input); }
+    .records-table td { padding: 16px; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--text-2); }
+    .records-table tr:last-child td { border-bottom: none; }
+    .records-table tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+    @media (max-width: 900px) { .records-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<%- include('./partials/navbar', { activePage: 'profile', role: 'patient' }) %>
+<%- include('./partials/toast') %>
+
+<div class="records-page">
+  <div class="container">
+    <div class="records-header">
+      <h1 class="records-title">My Health <span class="gradient-text">Records</span></h1>
+      <p class="records-subtitle">Manage your personal information and medical history.</p>
+    </div>
+
+    <div class="records-grid">
+      <!-- Sidebar -->
+      <div>
+        <div class="profile-card">
+          <div class="profile-avatar">P</div>
+          <div class="profile-name">Patient Details</div>
+          <div class="profile-meta">Member since 2024</div>
+          
+          <div class="profile-field">
+            <div class="field-lbl">Blood Group</div>
+            <div class="field-val">O+</div>
+          </div>
+          <div class="profile-field">
+            <div class="field-lbl">Height</div>
+            <div class="field-val">175 cm</div>
+          </div>
+          <div class="profile-field">
+            <div class="field-lbl">Weight</div>
+            <div class="field-val">70 kg</div>
+          </div>
+          <div class="profile-field">
+            <div class="field-lbl">Allergies</div>
+            <div class="field-val" style="color:var(--red);">Peanuts</div>
+          </div>
+          <button class="btn btn-outline btn-block" style="margin-top:20px;" id="logoutBtn">
+            <i data-lucide="log-out"></i> Sign Out
+          </button>
+        </div>
+      </div>
+
+      <!-- Content -->
+      <div class="records-content">
+        <div class="records-card animate-fadeUp">
+          <h2 class="card-head"><i data-lucide="file-text"></i> Medical History</h2>
+          <div class="table-wrap">
+            <table class="records-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Condition</th>
+                  <th>Treatment / Course</th>
+                  <th>Doctor</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="color:var(--text-1);">Oct 12, 2023</td>
+                  <td>Seasonal Flu</td>
+                  <td>Antibiotics (5 days)</td>
+                  <td>Dr. Sharma</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-1);">Mar 04, 2023</td>
+                  <td>Routine Checkup</td>
+                  <td>All clear, prescribed vitamins</td>
+                  <td>Dr. Gupta</td>
+                </tr>
+                <tr>
+                  <td style="color:var(--text-1);">Jan 15, 2022</td>
+                  <td>Sprained Ankle</td>
+                  <td>Physiotherapy (2 weeks)</td>
+                  <td>Dr. Reddy</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.lucide) lucide.createIcons();
+    
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      fetch('/logout').then(() => {
+        sessionStorage.clear();
+        window.location.href = '/';
+      });
+    });
+  });
+</script>
+</body>
+</html>

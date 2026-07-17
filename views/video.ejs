@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <%- include('./partials/head', { title: 'Video Consultation' }) %>
+  <!-- Load Socket.io client from local server to prevent CDN timeouts and ensure version match -->
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    .video-page { padding: calc(68px + 40px) 0 80px; min-height: 100vh; }
+    .video-container { display: grid; grid-template-columns: 1fr 300px; gap: 24px; }
+    .video-main { display: flex; flex-direction: column; gap: 20px; }
+    .video-header { display: flex; align-items: center; justify-content: space-between; }
+    .video-title { font-size: 1.5rem; font-weight: 800; color: var(--text-1); }
+    .video-badge { display: flex; align-items: center; gap: 8px; }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    .video-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .video-stream { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-xl); overflow: hidden; position: relative; aspect-ratio: 16/9; }
+    .video-stream video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .video-stream-label { position: absolute; bottom: 12px; left: 12px; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); border-radius: var(--r-md); padding: 4px 10px; font-size: 11px; font-weight: 700; color: #fff; text-transform: uppercase; letter-spacing: 0.05em; }
+    .video-placeholder { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--text-3); }
+    .video-placeholder svg { width: 48px; height: 48px; opacity: 0.3; }
+    .video-controls { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 16px 0; }
+    .control-btn { width: 56px; height: 56px; border-radius: 50%; border: 2px solid var(--border); background: var(--bg-surface); color: var(--text-2); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; }
+    .control-btn svg { width: 20px; height: 20px; }
+    .control-btn:hover { background: var(--bg-input); border-color: var(--brand); color: var(--brand-light); transform: scale(1.05); }
+    .control-btn.active { background: rgba(37,99,235,0.1); border-color: var(--brand); color: var(--brand-light); }
+    .control-btn.danger { background: rgba(239,68,68,0.1); border-color: var(--red); color: var(--red); }
+    .control-btn.danger:hover { background: rgba(239,68,68,0.2); }
+    
+    /* Sidebar */
+    .sidebar-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--r-xl); padding: 24px; height: fit-content; }
+    .sidebar-title { font-size: 15px; font-weight: 700; margin-bottom: 20px; color: var(--text-1); }
+    .room-display { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px 16px; font-family: monospace; font-size: 14px; color: var(--text-1); word-break: break-all; margin-bottom: 12px; }
+    .status-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .status-item:last-child { border-bottom: none; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .status-dot.green { background: var(--green); }
+    .status-dot.yellow { background: var(--yellow); }
+    .status-dot.red { background: var(--red); }
+    #statusText { color: var(--text-2); font-weight: 500; }
+    
+    .card-label { font-size: 11px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+
+    @media (max-width: 900px) {
+      .video-container { grid-template-columns: 1fr; }
+      .video-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<%- include('./partials/navbar', { activePage: 'video', role: null }) %>
+<%- include('./partials/toast') %>
+
+<div class="video-page">
+  <div class="container">
+    <div class="video-container">
+      <!-- Main Video Area -->
+      <div class="video-main">
+        <div class="video-header">
+          <h1 class="video-title">Video Consultation</h1>
+          <div class="video-badge">
+            <div class="pulse-dot" id="connectionDot" aria-hidden="true"></div>
+            <span id="connectionStatus" class="text-sm text-muted">Connecting...</span>
+          </div>
+        </div>
+
+        <div class="video-grid">
+          <div class="video-stream">
+            <video id="localVideo" autoplay muted playsinline aria-label="Your camera"></video>
+            <div id="localPlaceholder" class="video-placeholder">
+              <i data-lucide="video-off" style="width:48px;height:48px;"></i>
+              <span style="font-size:12px;">Camera loading...</span>
+            </div>
+            <span class="video-stream-label">You</span>
+          </div>
+
+          <div class="video-stream">
+            <video id="remoteVideo" autoplay playsinline aria-label="Remote participant camera"></video>
+            <div id="remotePlaceholder" class="video-placeholder">
+              <i data-lucide="user" style="width:48px;height:48px;"></i>
+              <span style="font-size:12px;">Waiting for participant...</span>
+            </div>
+            <span class="video-stream-label">Participant</span>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="video-controls" role="toolbar" aria-label="Video call controls">
+          <button class="control-btn active" id="toggleMic" title="Toggle Microphone">
+            <i data-lucide="mic"></i>
+          </button>
+          <button class="control-btn active" id="toggleCamera" title="Toggle Camera">
+            <i data-lucide="video"></i>
+          </button>
+          <button class="control-btn danger" id="leaveBtn" title="Leave Call">
+            <i data-lucide="phone-off"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="sidebar-card">
+        <h2 class="sidebar-title">Session Info</h2>
+
+        <div class="card-label">Room Code</div>
+        <div class="room-display" id="roomDisplay">Loading...</div>
+        <button class="btn btn-secondary btn-block" id="copyRoomBtn" style="margin-bottom:24px;">
+          <i data-lucide="copy"></i> Copy Room Code
+        </button>
+
+        <div class="card-label">Connection Status</div>
+        <div class="status-item">
+          <div class="status-dot" id="statusDot" style="background:var(--yellow);"></div>
+          <span id="statusText">Initializing...</span>
+        </div>
+
+        <div style="margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border);">
+          <div class="card-label">Join Existing Room</div>
+          <div class="form-group" style="margin-bottom:12px;">
+            <input type="text" id="customRoom" class="form-input" placeholder="Enter room code...">
+          </div>
+          <button class="btn btn-outline btn-block" id="joinRoomBtn">
+            <i data-lucide="log-in"></i> Join Room
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * WebRTC + Socket.io Video Call
+ *
+ * FIXES vs original:
+ * 1. navigator.getUserMedia (deprecated) → navigator.mediaDevices.getUserMedia (modern Promise API)
+ * 2. socket.io version mismatch: was loading v1.7.3 AND v3.0.1 vs server v4.x → now loads v4.7.2
+ * 3. Socket URL is dynamic (uses window.location.origin) not hardcoded localhost:3000
+ * 4. Proper error handling for camera/mic permission denial
+ * 5. Media track mute instead of track removal for mic/camera toggle
+ * 6. Disconnect cleanup: revoke local stream tracks to release hardware
+ */
+
+const socket = io(window.location.origin, { transports: ['websocket', 'polling'] });
+
+// ── State ──────────────────────────────────────────────────────────────────
+let localStream = null;
+let peerConnection = null;
+let currentRoom = '';
+let micEnabled = true;
+let cameraEnabled = true;
+
+// Read room from URL param (e.g., /video?room=abc123)
+const urlRoom = new URLSearchParams(window.location.search).get('room');
+currentRoom = urlRoom || generateRoomCode();
+
+// ── UI Elements ────────────────────────────────────────────────────────────
+const localVideo = document.getElementById('localVideo');
+const remoteVideo = document.getElementById('remoteVideo');
+const localPlaceholder = document.getElementById('localPlaceholder');
+const remotePlaceholder = document.getElementById('remotePlaceholder');
+const statusText = document.getElementById('statusText');
+const statusDot = document.getElementById('statusDot');
+const connectionStatus = document.getElementById('connectionStatus');
+const roomDisplay = document.getElementById('roomDisplay');
+
+roomDisplay.textContent = currentRoom;
+
+// ── ICE Server Config ──────────────────────────────────────────────────────
+const iceConfig = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+  ],
+};
+
+// ── Helper Functions ───────────────────────────────────────────────────────
+function generateRoomCode() {
+  return Math.random().toString(36).substring(2, 9);
+}
+
+function setStatus(text, color) {
+  statusText.textContent = text;
+  connectionStatus.textContent = text;
+  statusDot.style.background = color;
+  document.getElementById('connectionDot').style.background = color;
+}
+
+function showLocalVideo(stream) {
+  localVideo.srcObject = stream;
+  localPlaceholder.style.display = 'none';
+  localVideo.style.display = 'block';
+}
+
+function showRemoteVideo(stream) {
+  remoteVideo.srcObject = stream;
+  remotePlaceholder.style.display = 'none';
+  remoteVideo.style.display = 'block';
+}
+
+// ── Camera / Mic Initialization ────────────────────────────────────────────
+async function startLocalMedia() {
+  try {
+    // FIX: Use modern mediaDevices.getUserMedia (replaces deprecated navigator.getUserMedia)
+    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    showLocalVideo(localStream);
+    setStatus('Camera ready. Joining room...', 'var(--accent-warning)');
+    socket.emit('join', currentRoom);
+  } catch (err) {
+    let msg = 'Camera/microphone access denied.';
+    if (err.name === 'NotFoundError') msg = 'No camera or microphone found.';
+    if (err.name === 'NotAllowedError') msg = 'Please allow camera and microphone access.';
+    setStatus(msg, 'var(--accent-danger)');
+    window.toast.error('Media Error', msg);
+    // Still join the room (audio-only or view-only mode)
+    socket.emit('join', currentRoom);
+  }
+}
+
+// ── WebRTC Setup ───────────────────────────────────────────────────────────
+function createPeerConnection() {
+  peerConnection = new RTCPeerConnection(iceConfig);
+
+  if (localStream) {
+    localStream.getTracks().forEach((track) => {
+      peerConnection.addTrack(track, localStream);
+    });
+  }
+
+  peerConnection.ontrack = (event) => {
+    if (event.streams[0]) {
+      showRemoteVideo(event.streams[0]);
+    }
+  };
+
+  peerConnection.onicecandidate = (event) => {
+    if (event.candidate) {
+      socket.emit('candidate', event.candidate, currentRoom);
+    }
+  };
+
+  peerConnection.onconnectionstatechange = () => {
+    const state = peerConnection.connectionState;
+    const stateMap = {
+      connected: ['Connected', 'var(--accent-success)'],
+      connecting: ['Connecting...', 'var(--accent-warning)'],
+      disconnected: ['Disconnected', 'var(--accent-danger)'],
+      failed: ['Connection failed', 'var(--accent-danger)'],
+    };
+    if (stateMap[state]) setStatus(...stateMap[state]);
+  };
+}
+
+// ── Socket Events ──────────────────────────────────────────────────────────
+socket.on('connect', () => {
+  setStatus('Connected to server', 'var(--accent-success)');
+  startLocalMedia();
+});
+
+socket.on('created', (room) => {
+  setStatus('Room created. Waiting for participant...', 'var(--accent-warning)');
+  window.toast.info('Room ready', `Waiting for another participant in room: ${room}`);
+});
+
+socket.on('joined', (room) => {
+  setStatus('Joined room. Connecting...', 'var(--accent-warning)');
+  socket.emit('ready', room);
+});
+
+socket.on('ready', async () => {
+  createPeerConnection();
+  const offer = await peerConnection.createOffer();
+  await peerConnection.setLocalDescription(offer);
+  socket.emit('offer', offer, currentRoom);
+});
+
+socket.on('offer', async (offer) => {
+  createPeerConnection();
+  await peerConnection.setRemoteDescription(new RTCSessionDescription(offer));
+  const answer = await peerConnection.createAnswer();
+  await peerConnection.setLocalDescription(answer);
+  socket.emit('answer', answer, currentRoom);
+  setStatus('Connected!', 'var(--accent-success)');
+});
+
+socket.on('answer', async (answer) => {
+  if (peerConnection) {
+    await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+    setStatus('Connected!', 'var(--accent-success)');
+  }
+});
+
+socket.on('candidate', async (candidate) => {
+  if (peerConnection) {
+    try { await peerConnection.addIceCandidate(new RTCIceCandidate(candidate)); } catch (_) {}
+  }
+});
+
+socket.on('full', ({ message }) => {
+  setStatus('Room is full', 'var(--accent-danger)');
+  window.toast.error('Room Full', message);
+});
+
+socket.on('leave', () => {
+  if (remoteVideo.srcObject) {
+    remoteVideo.srcObject.getTracks().forEach(t => t.stop());
+    remoteVideo.srcObject = null;
+  }
+  if (peerConnection) { peerConnection.close(); peerConnection = null; }
+  remotePlaceholder.style.display = 'flex';
+  remoteVideo.style.display = 'none';
+  setStatus('Participant left the call', 'var(--accent-warning)');
+  window.toast.info('Participant left', 'The other participant has left the call.');
+});
+
+socket.on('disconnect', () => setStatus('Disconnected', 'var(--accent-danger)'));
+
+// ── Controls ───────────────────────────────────────────────────────────────
+document.getElementById('toggleMic').addEventListener('click', () => {
+  if (!localStream) return;
+  micEnabled = !micEnabled;
+  localStream.getAudioTracks().forEach(t => { t.enabled = micEnabled; });
+  const btn = document.getElementById('toggleMic');
+  btn.classList.toggle('active', micEnabled);
+  
+  if(micEnabled) {
+    btn.innerHTML = `<i data-lucide="mic"></i>`;
+  } else {
+    btn.innerHTML = `<i data-lucide="mic-off"></i>`;
+  }
+  if (window.lucide) lucide.createIcons();
+  btn.title = micEnabled ? 'Mute Microphone' : 'Unmute Microphone';
+});
+
+document.getElementById('toggleCamera').addEventListener('click', () => {
+  if (!localStream) return;
+  cameraEnabled = !cameraEnabled;
+  localStream.getVideoTracks().forEach(t => { t.enabled = cameraEnabled; });
+  const btn = document.getElementById('toggleCamera');
+  btn.classList.toggle('active', cameraEnabled);
+  
+  if(cameraEnabled) {
+    btn.innerHTML = `<i data-lucide="video"></i>`;
+  } else {
+    btn.innerHTML = `<i data-lucide="video-off"></i>`;
+  }
+  if (window.lucide) lucide.createIcons();
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (window.lucide) lucide.createIcons();
+});
+
+document.getElementById('leaveBtn').addEventListener('click', () => {
+  socket.emit('leave', currentRoom);
+  if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+  if (peerConnection) { peerConnection.close(); peerConnection = null; }
+  window.toast.info('Left call', 'You have left the video call.');
+  setTimeout(() => { window.history.back(); }, 1500);
+});
+
+document.getElementById('copyRoomBtn').addEventListener('click', () => {
+  navigator.clipboard.writeText(currentRoom).then(() => {
+    window.toast.success('Copied!', 'Room code copied to clipboard.');
+  });
+});
+
+document.getElementById('joinRoomBtn').addEventListener('click', () => {
+  const newRoom = document.getElementById('customRoom').value.trim();
+  if (!newRoom) { window.toast.error('Error', 'Please enter a room code.'); return; }
+
+  socket.emit('leave', currentRoom);
+  currentRoom = newRoom.toLowerCase();
+  roomDisplay.textContent = currentRoom;
+  window.history.replaceState(null, '', `?room=${currentRoom}`);
+  socket.emit('join', currentRoom);
+  document.getElementById('customRoom').value = '';
+  setStatus('Joining room...', 'var(--accent-warning)');
+});
+
+// ── Cleanup on tab close ───────────────────────────────────────────────────
+window.addEventListener('beforeunload', () => {
+  socket.emit('leave', currentRoom);
+  if (localStream) localStream.getTracks().forEach(t => t.stop());
+});
+</script>
+
+</body>
+</html>
